@@ -1,0 +1,94 @@
+/* ==========================================================================
+   MonitorCare — Media queries (mobile-first)
+   ========================================================================== */
+
+/* ---------- Mobile (até 768px) ---------- */
+@media (max-width: 768px) {
+  .cabecalho-inner {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 0.75rem 1rem;
+    gap: 0.5rem;
+  }
+  .nav-principal {
+    overflow-x: auto;
+    justify-content: flex-start;
+    gap: 0.15rem;
+    -webkit-overflow-scrolling: touch;
+  }
+  .nav-principal a {
+    white-space: nowrap;
+    padding: 0.45rem 0.7rem;
+    font-size: 0.9rem;
+  }
+
+  .conteudo { padding: 1rem; }
+
+  h1 { font-size: 1.5rem; }
+  h2 { font-size: 1.25rem; }
+
+  .hero { padding: 1.5rem 0.5rem; }
+  .hero-acoes { flex-direction: column; align-items: stretch; }
+  .hero-acoes .btn { width: 100%; }
+
+  /* Dashboard paciente */
+  .bloco-paciente { flex-direction: column; align-items: flex-start; }
+  .grade-vitais { grid-template-columns: 1fr; }
+  .card-vital .valor { font-size: 2.25rem; }
+
+  /* Dashboard enfermeiro */
+  .grade-pacientes { grid-template-columns: 1fr; }
+  .barra-enfermeiro { flex-direction: column; align-items: flex-start; }
+  .filtros { width: 100%; overflow-x: auto; }
+
+  /* Fluxograma vira coluna */
+  .fluxograma {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+  .fluxo-trilha {
+    top: 8%;
+    bottom: 8%;
+    left: 50%;
+    right: auto;
+    width: 4px;
+    height: auto;
+    transform: translateX(-50%);
+  }
+  .pacote {
+    top: 8%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    animation: viajar-vertical 8s linear infinite;
+  }
+  @keyframes viajar-vertical {
+    0%   { top: 8%; }
+    100% { top: 92%; }
+  }
+
+  /* Modal */
+  .modal { padding: 1rem; }
+  .modal .graficos-detalhe { grid-template-columns: 1fr; }
+
+  /* Toast container */
+  .toast-container { left: 1rem; right: 1rem; max-width: none; }
+
+  /* Painel simulação */
+  .painel-simulacao {
+    width: calc(100% - 2rem);
+    left: 1rem;
+    right: 1rem;
+  }
+}
+
+/* ---------- Tablet (769px–1023px) ---------- */
+@media (min-width: 769px) and (max-width: 1023px) {
+  .grade-pacientes { grid-template-columns: repeat(2, 1fr); }
+  .grade-vitais   { grid-template-columns: repeat(2, 1fr); }
+  .fluxograma     { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* ---------- Desktop grande (>= 1440px) ---------- */
+@media (min-width: 1440px) {
+  .conteudo { padding: 2rem 1.5rem 3rem; }
+}

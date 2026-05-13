@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MonitorCare — Monitoramento Remoto de Pacientes</title>
+  <meta name="description" content="Plataforma eHealth didática de Monitoramento Remoto de Pacientes (RPM) — Grupo 4, Enfermagem." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/dashboard.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
+</head>
+<body>
+  <header class="cabecalho" role="banner">
+    <div class="cabecalho-inner">
+      <a href="index.html" class="logo" aria-label="Página inicial do MonitorCare">
+        🩺 <span>MonitorCare</span>
+      </a>
+      <nav class="nav-principal" aria-label="Navegação principal">
+        <a href="index.html">Início</a>
+        <a href="arquitetura.html">Arquitetura</a>
+        <a href="banco.html">Banco</a>
+        <a href="fluxograma.html">Fluxo</a>
+        <a href="sobre.html">Sobre</a>
+      </nav>
+      <span data-slot-usuario></span>
+    </div>
+  </header>
+
+  <main class="conteudo">
+    <section class="hero">
+      <h1>Monitoramento Remoto de Pacientes</h1>
+      <p class="lead">Plataforma <strong>eHealth</strong> didática que conecta dispositivos IoT,
+        equipes de enfermagem, médicos e administradores em um único fluxo de cuidado contínuo.</p>
+      <div id="banner-logado" class="hero-acoes" style="display:none"></div>
+    </section>
+
+    <!-- 4 perfis -->
+    <section aria-labelledby="titulo-perfis">
+      <h2 id="titulo-perfis" style="text-align:center">Entre como…</h2>
+      <div class="passos-grid" style="margin-top:1.5rem">
+        <a class="passo" href="paciente.html" style="text-decoration:none;color:inherit;cursor:pointer">
+          <div class="passo-icone" aria-hidden="true">🧑</div>
+          <h3>Paciente</h3>
+          <p>Acompanha em casa seus sinais vitais e o próprio plano de cuidado.</p>
+        </a>
+        <a class="passo" href="enfermeiro.html" style="text-decoration:none;color:inherit;cursor:pointer">
+          <div class="passo-icone" aria-hidden="true">👩‍⚕️</div>
+          <h3>Enfermeiro(a)</h3>
+          <p>Monitora múltiplos pacientes, recebe alertas e registra intervenções.</p>
+        </a>
+        <a class="passo" href="medico.html" style="text-decoration:none;color:inherit;cursor:pointer">
+          <div class="passo-icone" aria-hidden="true">👨‍⚕️</div>
+          <h3>Médico</h3>
+          <p>Visualiza relatórios consolidados e ajusta condutas clínicas.</p>
+        </a>
+        <a class="passo" href="admin.html" style="text-decoration:none;color:inherit;cursor:pointer">
+          <div class="passo-icone" aria-hidden="true">🛡️</div>
+          <h3>Administrador</h3>
+          <p>Gerencia usuários, dispositivos IoT e auditoria LGPD.</p>
+        </a>
+      </div>
+    </section>
+
+    <!-- Como funciona -->
+    <section class="como-funciona" aria-labelledby="titulo-como">
+      <h2 id="titulo-como" style="text-align:center">Como funciona</h2>
+      <div class="passos-grid">
+        <article class="passo">
+          <div class="passo-icone" aria-hidden="true">📱</div>
+          <h3>1. Dispositivos</h3>
+          <p>Smartwatch, oxímetro, glicosímetro e esfigmomanômetro coletam dados em casa.</p>
+        </article>
+        <article class="passo">
+          <div class="passo-icone" aria-hidden="true">📡</div>
+          <h3>2. Envio (MQTT)</h3>
+          <p>Bluetooth + internet enviam os dados ao broker MQTT da plataforma.</p>
+        </article>
+        <article class="passo">
+          <div class="passo-icone" aria-hidden="true">☁️</div>
+          <h3>3. Plataforma</h3>
+          <p>Microsserviços avaliam regras clínicas e disparam alertas multi-canal.</p>
+        </article>
+        <article class="passo">
+          <div class="passo-icone" aria-hidden="true">👩‍⚕️</div>
+          <h3>4. Equipe</h3>
+          <p>Enfermagem e médicos acompanham, intervêm e fazem teleconsulta.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Atalhos didáticos -->
+    <section style="margin-top:2rem;text-align:center">
+      <h2>Material técnico do trabalho</h2>
+      <p style="color:var(--color-text-muted);max-width:640px;margin:0 auto 1rem">
+        Documentação visual da arquitetura e modelagem do banco — útil para
+        apresentação em sala.
+      </p>
+      <div class="hero-acoes">
+        <a class="btn btn-primario btn-grande" href="arquitetura.html">📐 Ver arquitetura</a>
+        <a class="btn btn-secundario btn-grande" href="banco.html">🗄 Ver banco de dados</a>
+        <a class="btn btn-secundario btn-grande" href="fluxograma.html">🔁 Ver fluxo</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <p>MonitorCare — Trabalho acadêmico do <strong>Grupo 4</strong>, Curso de Enfermagem · 2026</p>
+  </footer>
+
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script type="module" src="js/app.js"></script>
+  <script type="module">
+    // Mostra atalho "Continuar para meu painel" se o usuário já estiver logado.
+    import { getSessao, rotaInicialPerfilAtual } from "./js/auth.js";
+    const s = getSessao();
+    if (s) {
+      const banner = document.getElementById("banner-logado");
+      banner.style.display = "flex";
+      banner.innerHTML = `
+        <a class="btn btn-primario btn-grande" href="${rotaInicialPerfilAtual()}">
+          ➡️ Continuar como ${s.nome} (${s.perfil})
+        </a>
+      `;
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sobre o projeto — MonitorCare</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/dashboard.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
+</head>
+<body>
+  <header class="cabecalho" role="banner">
+    <div class="cabecalho-inner">
+      <a href="index.html" class="logo">🩺 <span>MonitorCare</span></a>
+      <nav class="nav-principal" aria-label="Navegação principal">
+        <a href="index.html">Início</a>
+        <a href="arquitetura.html">Arquitetura</a>
+        <a href="banco.html">Banco</a>
+        <a href="fluxograma.html">Fluxo</a>
+        <a href="sobre.html">Sobre</a>
+      </nav>
+      <span data-slot-usuario></span>
+    </div>
+  </header>
+
+  <main class="conteudo">
+    <section class="card">
+      <h1>Sobre o MonitorCare</h1>
+      <p>
+        O <strong>MonitorCare</strong> é um sistema didático construído pelo
+        <strong>Grupo 4</strong> do curso de Enfermagem para demonstrar, de forma
+        prática, como funciona o <em>Monitoramento Remoto de Pacientes (RPM)</em>.
+        Ele <strong>simula</strong> a coleta contínua de sinais vitais por dispositivos
+        digitais (smartwatch, oxímetro, esfigmomanômetro, glicosímetro), o envio
+        desses dados a uma plataforma de saúde e o acompanhamento dos pacientes
+        por uma equipe de enfermagem à distância.
+      </p>
+    </section>
+
+    <section class="card" style="margin-top:1rem">
+      <h2>Objetivos do trabalho</h2>
+      <ul class="lista-beneficios">
+        <li>Definir o perfil do paciente (crônico, idoso, pós-operatório)</li>
+        <li>Identificar dispositivos e dados monitorados</li>
+        <li>Explicar como o enfermeiro atua nesse processo</li>
+        <li>Discutir benefícios para prevenção e continuidade do cuidado</li>
+      </ul>
+    </section>
+
+    <section class="card" style="margin-top:1rem">
+      <h2>Benefícios do Monitoramento Remoto</h2>
+      <ul class="lista-beneficios">
+        <li>Detecção precoce de descompensações clínicas</li>
+        <li>Redução de reinternações hospitalares</li>
+        <li>Maior segurança do paciente em domicílio</li>
+        <li>Cuidado contínuo e personalizado</li>
+        <li>Decisões clínicas baseadas em dados longitudinais</li>
+        <li>Otimização do tempo da equipe de enfermagem</li>
+      </ul>
+    </section>
+
+    <section class="card" style="margin-top:1rem">
+      <h2>Integrantes do Grupo 4</h2>
+      <div class="grade-equipe">
+        <div class="cartao-membro">
+          <div class="nome">[Nome 1]</div>
+          <div class="papel">Enfermagem</div>
+        </div>
+        <div class="cartao-membro">
+          <div class="nome">[Nome 2]</div>
+          <div class="papel">Enfermagem</div>
+        </div>
+        <div class="cartao-membro">
+          <div class="nome">[Nome 3]</div>
+          <div class="papel">Enfermagem</div>
+        </div>
+        <div class="cartao-membro">
+          <div class="nome">[Nome 4]</div>
+          <div class="papel">Enfermagem</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" style="margin-top:1rem">
+      <h2>Tecnologias da demonstração (estática)</h2>
+      <ul class="lista-beneficios">
+        <li>HTML5 + CSS3 + JavaScript (ES6 Modules) — sem frameworks</li>
+        <li>Chart.js — gráficos em tempo real</li>
+        <li>Lucide Icons — ícones modernos</li>
+        <li>Google Fonts (Inter) — tipografia</li>
+        <li>localStorage — persistência de alertas, intervenções, auditoria</li>
+        <li>Web Audio API — som de alerta com fallback</li>
+      </ul>
+      <p style="color:var(--color-text-muted);font-size:0.9rem">
+        Esta demo simula no navegador toda a camada de aplicação descrita na
+        <a href="arquitetura.html">arquitetura alvo</a>. As 9 entidades do
+        <a href="banco.html">banco</a> são modeladas em memória + localStorage.
+      </p>
+    </section>
+
+    <section class="card" style="margin-top:1rem">
+      <h2>Arquitetura alvo (produção)</h2>
+      <ul class="lista-beneficios">
+        <li><strong>Frontend Web:</strong> Next.js + TypeScript + TailwindCSS</li>
+        <li><strong>Frontend Mobile:</strong> React Native + Expo</li>
+        <li><strong>Backend:</strong> NestJS (Node.js) em microsserviços</li>
+        <li><strong>IoT:</strong> MQTT / Mosquitto + Bluetooth</li>
+        <li><strong>Bancos:</strong> PostgreSQL 15 + TimescaleDB + Redis + MinIO</li>
+        <li><strong>Mensageria:</strong> RabbitMQ / Kafka</li>
+        <li><strong>Auth:</strong> Keycloak + OAuth 2.0 + JWT (RBAC)</li>
+        <li><strong>Vídeo:</strong> Jitsi Meet (teleconsultas)</li>
+        <li><strong>Infra:</strong> Docker + Kubernetes + Prometheus/Grafana + ELK</li>
+      </ul>
+      <p style="margin-top:1rem">
+        <a class="btn btn-primario" href="arquitetura.html">📐 Ver arquitetura completa</a>
+        <a class="btn btn-secundario" href="banco.html" style="margin-left:0.5rem">🗄 Ver modelagem do banco</a>
+      </p>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <p>MonitorCare — Grupo 4 · Curso de Enfermagem · 2026</p>
+  </footer>
+
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

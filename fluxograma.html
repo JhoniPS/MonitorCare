@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fluxograma — MonitorCare</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/dashboard.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
+</head>
+<body>
+  <header class="cabecalho" role="banner">
+    <div class="cabecalho-inner">
+      <a href="index.html" class="logo">🩺 <span>MonitorCare</span></a>
+      <nav class="nav-principal" aria-label="Navegação principal">
+        <a href="index.html">Início</a>
+        <a href="arquitetura.html">Arquitetura</a>
+        <a href="banco.html">Banco</a>
+        <a href="fluxograma.html">Fluxo</a>
+        <a href="sobre.html">Sobre</a>
+      </nav>
+      <span data-slot-usuario></span>
+    </div>
+  </header>
+
+  <main class="conteudo">
+    <section style="text-align:center">
+      <h1>Fluxo do Monitoramento Remoto</h1>
+      <p style="color:var(--color-text-muted);max-width:720px;margin:0 auto">
+        Acompanhe abaixo como os dados do paciente chegam até o(a) enfermeiro(a).
+        Clique em cada etapa para expandir os detalhes.
+      </p>
+    </section>
+
+    <section class="fluxograma" aria-label="Etapas do fluxo de monitoramento remoto">
+      <div class="fluxo-trilha" aria-hidden="true"></div>
+      <span class="pacote" aria-hidden="true"></span>
+
+      <article class="etapa" data-etapa="1" tabindex="0" role="button" aria-expanded="false">
+        <span class="icone-grande" aria-hidden="true">📱</span>
+        <h3>Dispositivos do Paciente</h3>
+        <p style="color:var(--color-text-muted);font-size:0.85rem;margin:0">
+          Smartwatch · Oxímetro · Glicosímetro · Esfigmomanômetro
+        </p>
+        <p class="descricao">
+          Smartwatches, oxímetros, glicosímetros e esfigmomanômetros digitais coletam dados continuamente do paciente em casa.
+        </p>
+      </article>
+
+      <article class="etapa" data-etapa="2" tabindex="0" role="button" aria-expanded="false">
+        <span class="icone-grande" aria-hidden="true">📡</span>
+        <h3>Envio (MQTT)</h3>
+        <p style="color:var(--color-text-muted);font-size:0.85rem;margin:0">
+          Bluetooth → app → broker MQTT
+        </p>
+        <p class="descricao">
+          Os dispositivos enviam os dados via Bluetooth para o smartphone do paciente,
+          que publica em um tópico MQTT seguro (<code>/paciente/{id}/medicao</code>).
+          O broker Mosquitto distribui a mensagem aos microsserviços assinantes.
+        </p>
+      </article>
+
+      <article class="etapa" data-etapa="3" tabindex="0" role="button" aria-expanded="false">
+        <span class="icone-grande" aria-hidden="true">☁️</span>
+        <h3>Plataforma (Microsserviços)</h3>
+        <p style="color:var(--color-text-muted);font-size:0.85rem;margin:0">
+          measurement-service · alert-service · notification-service
+        </p>
+        <p class="descricao">
+          O <strong>measurement-service</strong> valida o payload e persiste em
+          TimescaleDB (série temporal) + Redis (último valor). O <strong>alert-service</strong>
+          consome o evento na fila e aplica as regras clínicas; em caso de alerta,
+          aciona o <strong>notification-service</strong> (Push/SMS/WhatsApp/E-mail).
+        </p>
+      </article>
+
+      <article class="etapa" data-etapa="4" tabindex="0" role="button" aria-expanded="false">
+        <span class="icone-grande" aria-hidden="true">👩‍⚕️</span>
+        <h3>Equipe Monitora (WebSocket)</h3>
+        <p style="color:var(--color-text-muted);font-size:0.85rem;margin:0">
+          Dashboard · Alertas · Teleconsulta · Intervenção
+        </p>
+        <p class="descricao">
+          O(a) enfermeiro(a) e o(a) médico(a) recebem os dados em tempo real via
+          <strong>WebSocket</strong>. Avaliam o alerta, registram a intervenção
+          clínica e podem disparar uma teleconsulta com vídeo (Jitsi). Tudo
+          fica registrado na tabela <code>auditoria</code> para conformidade LGPD.
+        </p>
+      </article>
+    </section>
+
+    <section class="card" style="margin-top:1.5rem">
+      <h2>Resumo do fluxo</h2>
+      <p>
+        O Monitoramento Remoto de Pacientes (RPM) integra dispositivos digitais, conectividade e
+        equipes de enfermagem para acompanhar pacientes <strong>crônicos</strong>, <strong>idosos</strong>
+        e <strong>pós-operatórios</strong> em casa, com a mesma vigilância de uma unidade hospitalar.
+      </p>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <p>MonitorCare — Grupo 4 · Curso de Enfermagem</p>
+  </footer>
+
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script type="module" src="js/app.js"></script>
+
+  <script>
+    // Accordion: cada etapa expande / colapsa explicação
+    document.querySelectorAll(".etapa").forEach(et => {
+      const alternar = () => {
+        const ativa = et.classList.toggle("ativa");
+        et.setAttribute("aria-expanded", String(ativa));
+      };
+      et.addEventListener("click", alternar);
+      et.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); alternar(); }
+      });
+    });
+  </script>
+</body>
+</html>

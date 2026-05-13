@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Painel do Paciente — MonitorCare</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/dashboard.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
+</head>
+<body>
+  <header class="cabecalho" role="banner">
+    <div class="cabecalho-inner">
+      <a href="index.html" class="logo">🩺 <span>MonitorCare</span></a>
+      <nav class="nav-principal" aria-label="Navegação principal">
+        <a href="index.html">Início</a>
+        <a href="arquitetura.html">Arquitetura</a>
+        <a href="banco.html">Banco</a>
+        <a href="fluxograma.html">Fluxo</a>
+        <a href="sobre.html">Sobre</a>
+      </nav>
+      <span data-slot-usuario></span>
+    </div>
+  </header>
+
+  <main class="conteudo">
+    <!-- Bloco de identificação do paciente + controles -->
+    <section class="bloco-paciente" aria-label="Identificação do paciente">
+      <img id="foto-paciente" src="" alt="" />
+      <div class="info">
+        <h2 id="nome-paciente">—</h2>
+        <p class="meta" style="margin:0 0 0.15rem"><span id="idade-paciente"></span> · <span id="condicao-paciente"></span></p>
+        <p class="meta" id="extra-paciente" style="margin:0;font-size:0.85rem"></p>
+      </div>
+      <div class="controles-topo">
+        <select id="seletor-paciente" aria-label="Selecionar paciente">
+          <!-- preenchido dinamicamente -->
+        </select>
+        <button type="button" class="btn btn-secundario" id="btn-aferir">🩺 Auto-aferição manual</button>
+        <button type="button" class="btn btn-secundario" id="btn-pausar" aria-pressed="false">⏸ Pausar</button>
+      </div>
+    </section>
+
+    <!-- Abas -->
+    <div class="tabs" role="tablist" aria-label="Visões do prontuário">
+      <button type="button" class="ativo" data-tab="vitais"       role="tab">❤️ Sinais Vitais</button>
+      <button type="button"               data-tab="plano"        role="tab">🩺 Plano de Cuidado</button>
+      <button type="button"               data-tab="medicacoes"   role="tab">💊 Medicações</button>
+      <button type="button"               data-tab="dispositivos" role="tab">📟 Dispositivos</button>
+      <button type="button"               data-tab="teles"        role="tab">📞 Teleconsultas</button>
+      <button type="button"               data-tab="alertas"      role="tab">🚨 Histórico de Alertas</button>
+      <button type="button"               data-tab="intervencoes" role="tab">📝 Intervenções</button>
+    </div>
+
+    <!-- TAB: Sinais Vitais -->
+    <div class="tab-painel ativo" data-painel="vitais">
+      <section class="grade-vitais" aria-label="Sinais vitais em tempo real">
+        <article class="card-vital" id="card-fc" data-tipo="fc">
+          <div class="topo">
+            <span class="nome">❤️ Frequência Cardíaca</span>
+            <span class="tag-status normal" data-status>
+              <span class="status-bolinha normal" data-bolinha></span>
+              <span data-rotulo>Normal</span>
+            </span>
+          </div>
+          <div class="valor-bloco">
+            <span class="valor" data-valor>—</span>
+            <span class="unidade">bpm</span>
+          </div>
+          <div class="faixa-referencia" data-faixa>Referência: 60-100 bpm</div>
+          <p class="descricao">Mede os batimentos do coração por minuto. Importante para detectar arritmias e descompensação cardíaca.</p>
+          <div class="grafico-wrap"><canvas data-grafico aria-label="Histórico de frequência cardíaca"></canvas></div>
+          <div class="atualizado">Atualizado <span data-atualizado>--:--:--</span></div>
+        </article>
+
+        <article class="card-vital" id="card-spo2" data-tipo="spo2">
+          <div class="topo">
+            <span class="nome">🩸 Saturação O₂</span>
+            <span class="tag-status normal" data-status>
+              <span class="status-bolinha normal" data-bolinha></span>
+              <span data-rotulo>Normal</span>
+            </span>
+          </div>
+          <div class="valor-bloco">
+            <span class="valor" data-valor>—</span>
+            <span class="unidade">%</span>
+          </div>
+          <div class="faixa-referencia" data-faixa>Referência: 95-100%</div>
+          <p class="descricao">Percentual de oxigênio no sangue. Essencial em pacientes com problemas respiratórios como DPOC e pós-COVID.</p>
+          <div class="grafico-wrap"><canvas data-grafico aria-label="Histórico de saturação de oxigênio"></canvas></div>
+          <div class="atualizado">Atualizado <span data-atualizado>--:--:--</span></div>
+        </article>
+
+        <article class="card-vital" id="card-pressao" data-tipo="pressao">
+          <div class="topo">
+            <span class="nome">💪 Pressão Arterial</span>
+            <span class="tag-status normal" data-status>
+              <span class="status-bolinha normal" data-bolinha></span>
+              <span data-rotulo>Normal</span>
+            </span>
+          </div>
+          <div class="valor-bloco">
+            <span class="valor" data-valor>—</span>
+            <span class="unidade">mmHg</span>
+          </div>
+          <div class="faixa-referencia" data-faixa>Referência: 120/80 mmHg</div>
+          <p class="descricao">Força que o sangue exerce nas paredes das artérias. Indicador-chave para hipertensos e cardíacos.</p>
+          <div class="grafico-wrap"><canvas data-grafico aria-label="Histórico de pressão arterial"></canvas></div>
+          <div class="atualizado">Atualizado <span data-atualizado>--:--:--</span></div>
+        </article>
+
+        <article class="card-vital" id="card-glicemia" data-tipo="glicemia">
+          <div class="topo">
+            <span class="nome">💊 Glicemia</span>
+            <span class="tag-status normal" data-status>
+              <span class="status-bolinha normal" data-bolinha></span>
+              <span data-rotulo>Normal</span>
+            </span>
+          </div>
+          <div class="valor-bloco">
+            <span class="valor" data-valor>—</span>
+            <span class="unidade">mg/dL</span>
+          </div>
+          <div class="faixa-referencia" data-faixa>Referência: 70-140 mg/dL</div>
+          <p class="descricao">Nível de glicose no sangue. Fundamental para pacientes diabéticos no controle do tratamento.</p>
+          <div class="grafico-wrap"><canvas data-grafico aria-label="Histórico de glicemia"></canvas></div>
+          <div class="atualizado">Atualizado <span data-atualizado>--:--:--</span></div>
+        </article>
+      </section>
+    </div>
+
+    <!-- TAB: Plano de cuidado -->
+    <div class="tab-painel" data-painel="plano">
+      <div id="conteudo-plano"></div>
+    </div>
+
+    <!-- TAB: Medicações -->
+    <div class="tab-painel" data-painel="medicacoes">
+      <div id="conteudo-medicacoes"></div>
+    </div>
+
+    <!-- TAB: Dispositivos -->
+    <div class="tab-painel" data-painel="dispositivos">
+      <div id="conteudo-dispositivos"></div>
+    </div>
+
+    <!-- TAB: Teleconsultas -->
+    <div class="tab-painel" data-painel="teles">
+      <div id="conteudo-teles"></div>
+    </div>
+
+    <!-- TAB: Alertas -->
+    <div class="tab-painel" data-painel="alertas">
+      <div id="conteudo-alertas"></div>
+    </div>
+
+    <!-- TAB: Intervenções -->
+    <div class="tab-painel" data-painel="intervencoes">
+      <div id="conteudo-intervencoes"></div>
+    </div>
+  </main>
+
+  <footer class="rodape">
+    <p>MonitorCare — Grupo 4 · Curso de Enfermagem</p>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script type="module" src="js/app.js"></script>
+
+  <script type="module">
+    import { exigirPerfil } from "./js/auth.js";
+    import {
+      PACIENTES, obterPaciente, obterPacienteResumo, METADADOS_SINAIS,
+      listarDispositivos, listarPlanosCuidado, listarTeleconsultas,
+      listarAlertas, listarIntervencoes, obterUsuario, registrarAuditoria,
+      inserirMedicao, reportarConexaoDispositivos, salvarMedicaoManual,
+      ultimasMedicoesManuais
+    } from "./js/mockdb.js";
+    import { VitalSimulator } from "./js/simulator.js";
+    import { criarMiniGrafico, atualizarGrafico } from "./js/charts.js";
+    import { verificarSinais, ROTULO_SEVERIDADE } from "./js/alerts.js";
+    import { formatarHora, formatarDataHora, tempoDecorrido, ROTULO_STATUS } from "./js/utils.js";
+    import { lerConfig, salvarConfig } from "./js/storage.js";
+    import { confirmar, alertar, toast } from "./js/ui.js";
+    import { abrirSalaVirtual } from "./js/sala-virtual.js";
+
+    const sessao = exigirPerfil(["PACIENTE", "ENFERMEIRO", "MEDICO", "ADMIN"]);
+    if (!sessao) throw new Error("Acesso negado");
+
+    let simulador = null;
+    const graficos = {};
+    const seletor = document.getElementById("seletor-paciente");
+    const btnPausar = document.getElementById("btn-pausar");
+    const btnAferir = document.getElementById("btn-aferir");
+
+    // Pacientes visíveis dependem do perfil
+    const pacientesVisiveis = sessao.perfil === "PACIENTE"
+      ? PACIENTES.filter(p => p.usuario_id === sessao.usuario_id)
+      : PACIENTES;
+
+    pacientesVisiveis.forEach(p => {
+      const o = document.createElement("option");
+      o.value = p.id;
+      o.textContent = p.nome;
+      seletor.appendChild(o);
+    });
+    if (sessao.perfil === "PACIENTE") seletor.style.display = "none";
+
+    const idPadrao = pacientesVisiveis[0]?.id || PACIENTES[0].id;
+    const ultimoId = sessao.perfil === "PACIENTE" ? idPadrao : lerConfig("ultimoPacienteId", idPadrao);
+    seletor.value = ultimoId;
+    seletor.addEventListener("change", () => trocarPaciente(seletor.value));
+
+    btnPausar.addEventListener("click", () => {
+      const pausado = simulador.alternarPausa();
+      btnPausar.textContent = pausado ? "▶ Retomar" : "⏸ Pausar";
+      btnPausar.setAttribute("aria-pressed", String(pausado));
+      salvarConfig("pausado", pausado);
+    });
+
+    btnAferir.addEventListener("click", () => abrirModalAfericao());
+
+    // Tabs
+    document.querySelectorAll(".tabs button").forEach(b => {
+      b.addEventListener("click", () => {
+        document.querySelectorAll(".tabs button").forEach(x => x.classList.remove("ativo"));
+        document.querySelectorAll(".tab-painel").forEach(x => x.classList.remove("ativo"));
+        b.classList.add("ativo");
+        document.querySelector(`.tab-painel[data-painel="${b.dataset.tab}"]`).classList.add("ativo");
+      });
+    });
+
+    // Cria os gráficos uma vez
+    document.querySelectorAll(".card-vital").forEach(card => {
+      const tipo = card.dataset.tipo;
+      const canvas = card.querySelector("[data-grafico]");
+      const meta = METADADOS_SINAIS[tipo];
+      graficos[tipo] = criarMiniGrafico(canvas, meta.cor, meta.nome);
+    });
+
+    trocarPaciente(ultimoId);
+
+    function trocarPaciente(id) {
+      if (simulador) simulador.parar();
+      const paciente = obterPaciente(id);
+      const resumo = obterPacienteResumo(id);
+      if (sessao.perfil !== "PACIENTE") salvarConfig("ultimoPacienteId", paciente.id);
+
+      registrarAuditoria({
+        usuario_id: sessao.usuario_id,
+        acao: "VISUALIZAR_PRONTUARIO",
+        tabela_afetada: "paciente",
+        registro_id: id
+      });
+
+      // Cabeçalho
+      document.getElementById("foto-paciente").src = paciente.foto;
+      document.getElementById("foto-paciente").alt = `Foto de ${resumo.nome}`;
+      document.getElementById("nome-paciente").textContent = resumo.nome;
+      document.getElementById("idade-paciente").textContent = `${resumo.idade} anos`;
+      document.getElementById("condicao-paciente").textContent = resumo.condicao;
+      document.getElementById("extra-paciente").innerHTML =
+        `📇 Cartão SUS ${paciente.cartao_sus || "—"} · ` +
+        `👩‍⚕️ Enfª <strong>${resumo.enfermeiro}</strong> · ` +
+        `👨‍⚕️ Dr. <strong>${resumo.medico}</strong>`;
+
+      // Faixas mostradas em cada card
+      document.querySelector("#card-fc [data-faixa]").textContent =
+        `Faixa pessoal: ${paciente.faixas.fc.min}-${paciente.faixas.fc.max} bpm`;
+      document.querySelector("#card-spo2 [data-faixa]").textContent =
+        `Faixa pessoal: ${paciente.faixas.spo2.min}-${paciente.faixas.spo2.max}%`;
+      document.querySelector("#card-pressao [data-faixa]").textContent =
+        `Faixa pessoal: ${paciente.faixas.sistolica.min}-${paciente.faixas.sistolica.max}/` +
+        `${paciente.faixas.diastolica.min}-${paciente.faixas.diastolica.max} mmHg`;
+      document.querySelector("#card-glicemia [data-faixa]").textContent =
+        `Faixa pessoal: ${paciente.faixas.glicemia.min}-${paciente.faixas.glicemia.max} mg/dL`;
+
+      // Limpa gráficos
+      Object.values(graficos).forEach(g => {
+        if (g) { g.data.labels = []; g.data.datasets[0].data = []; g.update("none"); }
+      });
+
+      // Simulador
+      simulador = new VitalSimulator(paciente);
+      // Aplica últimas medições manuais salvas (auto-aferição persistente)
+      const manuais = ultimasMedicoesManuais(id);
+      Object.entries(manuais).forEach(([t, v]) => simulador.forcarValor(t, v));
+
+      let ticksPaciente = 0;
+      simulador.onUpdate((valores, historico) => {
+        atualizarCard("fc", valores.fc, historico.fc, simulador.getStatus("fc"));
+        atualizarCard("spo2", valores.spo2, historico.spo2, simulador.getStatus("spo2"));
+        atualizarCard("pressao", `${valores.sistolica}/${valores.diastolica}`, historico.sistolica, simulador.getStatusPressao());
+        atualizarCard("glicemia", valores.glicemia, historico.glicemia, simulador.getStatus("glicemia"));
+        verificarSinais(simulador);
+
+        // Persiste a medição (stream em memória)
+        const ts = Date.now();
+        Object.entries(valores).forEach(([tipo, valor]) => {
+          inserirMedicao({ tempo: ts, paciente_id: id, tipo, valor });
+        });
+
+        // Atualiza "última conexão" dos dispositivos do paciente a cada ~5 ticks
+        // (≈15s) — assim a simulação parece "viva" sem hammerar o storage.
+        ticksPaciente++;
+        if (ticksPaciente % 5 === 0) reportarConexaoDispositivos(id);
+      });
+
+      // Restaura pausa
+      const pausado = !!lerConfig("pausado", false);
+      simulador.pausado = pausado;
+      btnPausar.textContent = pausado ? "▶ Retomar" : "⏸ Pausar";
+      btnPausar.setAttribute("aria-pressed", String(pausado));
+      simulador.iniciar(3000);
+
+      // Painel avançado
+      window.MonitorCarePainel.callbacks.forcar   = (t, v) => simulador.forcarValor(t, v);
+      window.MonitorCarePainel.callbacks.acelerar = (i) => simulador.iniciar(i);
+      window.MonitorCarePainel.callbacks.limpar   = () => {
+        simulador.limparHistorico();
+        Object.values(graficos).forEach(g => { if (g) { g.data.labels = []; g.data.datasets[0].data = []; g.update("none"); }});
+      };
+      window.MonitorCarePainel.callbacks.reset    = () => trocarPaciente(seletor.value);
+
+      // Popula outras abas
+      renderAbas(paciente, id);
+    }
+
+    function atualizarCard(tipo, valor, historico, status) {
+      const card = document.getElementById("card-" + tipo);
+      if (!card) return;
+      const elValor   = card.querySelector("[data-valor]");
+      const elBolinha = card.querySelector("[data-bolinha]");
+      const elTag     = card.querySelector("[data-status]");
+      const elRotulo  = card.querySelector("[data-rotulo]");
+      const elAtu     = card.querySelector("[data-atualizado]");
+
+      elValor.textContent = valor;
+      elValor.classList.add("pulse");
+      setTimeout(() => elValor.classList.remove("pulse"), 280);
+
+      elBolinha.className = "status-bolinha " + status;
+      elTag.className = "tag-status " + status;
+      elRotulo.textContent = ROTULO_STATUS[status];
+
+      const cores = { normal: "var(--color-text)", atencao: "var(--color-warning)", critico: "var(--color-critical)" };
+      elValor.style.color = cores[status];
+
+      card.classList.remove("atencao", "critico");
+      if (status !== "normal") card.classList.add(status);
+
+      elAtu.textContent = formatarHora();
+      const grafico = graficos[tipo];
+      if (grafico && historico) atualizarGrafico(grafico, historico);
+    }
+
+    // ---------- Renderização das demais abas ----------
+    function renderAbas(paciente, id) {
+      renderPlano(paciente, id);
+      renderMedicacoes(paciente);
+      renderDispositivos(id);
+      renderTeles(id);
+      renderAlertas(id);
+      renderIntervencoes(id);
+    }
+
+    function renderPlano(paciente, id) {
+      const plano = listarPlanosCuidado(id)[0];
+      const cont = document.getElementById("conteudo-plano");
+      if (!plano) { cont.innerHTML = '<div class="card"><p class="vazio">Sem plano de cuidado ativo.</p></div>'; return; }
+      cont.innerHTML = `
+        <article class="card">
+          <h2>🩺 Plano de Cuidado</h2>
+          <p><strong>Diagnóstico de enfermagem:</strong> ${plano.diagnostico_enfermagem}</p>
+          <p><strong>Objetivos:</strong> ${plano.objetivos}</p>
+          <p><strong>Intervenções programadas:</strong></p>
+          <ul class="lista-beneficios">${plano.intervencoes.map(i => `<li>${i}</li>`).join("")}</ul>
+          <p style="margin-top:0.75rem;color:var(--color-text-muted);font-size:0.9rem">
+            📅 Início: ${plano.data_inicio}${plano.data_fim ? ` · Fim previsto: ${plano.data_fim}` : ""} ·
+            Status: <span class="badge">${plano.status}</span>
+          </p>
+        </article>
+      `;
+    }
+
+    function renderMedicacoes(paciente) {
+      const cont = document.getElementById("conteudo-medicacoes");
+      if (!paciente.medicamentos_uso?.length) { cont.innerHTML = '<div class="card"><p class="vazio">Sem medicações cadastradas.</p></div>'; return; }
+      cont.innerHTML = `
+        <article class="card">
+          <h2>💊 Medicações em uso</h2>
+          <table class="tabela-mc">
+            <thead><tr><th>Medicamento</th><th>Posologia</th><th>Origem</th></tr></thead>
+            <tbody>
+              ${paciente.medicamentos_uso.map(m => {
+                const origem = m.prescrito_em
+                  ? `<span class="badge">📝 Prescrito ${formatarDataHora(m.prescrito_em)}</span>`
+                  : '<small style="color:var(--color-text-muted)">Em uso prévio</small>';
+                return `
+                <tr>
+                  <td><strong>${m.nome}</strong></td>
+                  <td>${m.posologia}</td>
+                  <td>${origem}</td>
+                </tr>`;
+              }).join("")}
+            </tbody>
+          </table>
+          ${paciente.alergias && paciente.alergias !== "—"
+            ? `<p style="margin-top:1rem"><strong style="color:var(--color-critical)">⚠️ Alergias:</strong> ${paciente.alergias}</p>`
+            : ""}
+        </article>
+      `;
+    }
+
+    function renderDispositivos(id) {
+      const dispositivos = listarDispositivos(id);
+      const cont = document.getElementById("conteudo-dispositivos");
+      if (!dispositivos.length) { cont.innerHTML = '<div class="card"><p class="vazio">Sem dispositivos pareados.</p></div>'; return; }
+      cont.innerHTML = `
+        <article class="card">
+          <h2>📟 Dispositivos pareados</h2>
+          <table class="tabela-mc">
+            <thead><tr><th>Tipo</th><th>Fabricante / Modelo</th><th>Nº Série</th><th>Bateria</th><th>Status</th><th>Última conexão</th></tr></thead>
+            <tbody>
+              ${dispositivos.map(d => {
+                const cls = d.bateria < 25 ? "baixa" : d.bateria < 60 ? "media" : "";
+                return `
+                  <tr>
+                    <td><strong>${d.tipo.replace("_", " ")}</strong></td>
+                    <td>${d.fabricante}<br/><small>${d.modelo}</small></td>
+                    <td><code>${d.numero_serie}</code></td>
+                    <td>${d.bateria}%<div class="barra-bateria ${cls}"><span style="width:${d.bateria}%"></span></div></td>
+                    <td>
+                      ${d.status === "ATIVO"
+                        ? '<span class="tag-status normal">ATIVO</span>'
+                        : `<span class="tag-status atencao">${d.status}</span>`}
+                    </td>
+                    <td>${tempoDecorrido(d.ultima_conexao)}</td>
+                  </tr>
+                `;
+              }).join("")}
+            </tbody>
+          </table>
+        </article>
+      `;
+    }
+
+    function renderTeles(id) {
+      const teles = listarTeleconsultas(id);
+      const cont = document.getElementById("conteudo-teles");
+      if (!teles.length) { cont.innerHTML = '<div class="card"><p class="vazio">Sem teleconsultas agendadas.</p></div>'; return; }
+      cont.innerHTML = `
+        <article class="card">
+          <h2>📞 Teleconsultas</h2>
+          <table class="tabela-mc">
+            <thead><tr><th>Quando</th><th>Profissional</th><th>Duração</th><th>Status</th><th>Sala</th></tr></thead>
+            <tbody>
+              ${teles.map(t => {
+                const prof = obterUsuario(t.profissional_id);
+                return `
+                  <tr>
+                    <td>${formatarDataHora(new Date(t.data_hora).getTime())}</td>
+                    <td>${prof?.nome || ""}<br/><small>${prof?.crm || prof?.coren || ""}</small></td>
+                    <td>${t.duracao_min} min</td>
+                    <td><span class="badge">${t.status}</span></td>
+                    <td>
+                      ${t.status === "AGENDADA" || t.status === "EM_ANDAMENTO"
+                        ? `<button type="button" class="btn btn-primario btn-min" data-entrar-tele="${t.id}">📹 Entrar</button>`
+                        : `<small style="color:var(--color-text-muted)">${t.sala_virtual}</small>`}
+                    </td>
+                  </tr>
+                  ${t.anotacoes ? `<tr><td colspan="5" style="font-size:0.85rem;color:var(--color-text-muted)">📋 ${t.anotacoes}</td></tr>` : ""}
+                `;
+              }).join("")}
+            </tbody>
+          </table>
+        </article>
+      `;
+      // Liga handlers para abrir sala virtual
+      cont.querySelectorAll("[data-entrar-tele]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const teleId = btn.dataset.entrarTele;
+          const tele = listarTeleconsultas(id).find(t => t.id === teleId);
+          if (!tele) return;
+          const pacResumo = obterPacienteResumo(id);
+          const prof = obterUsuario(tele.profissional_id);
+          abrirSalaVirtual({
+            teleId, salaUrl: tele.sala_virtual,
+            paciente: { nome: pacResumo.nome, foto: pacResumo.foto },
+            profissional: { nome: prof?.nome || "Profissional" },
+            aoEncerrar: () => toast({ titulo: "Você saiu da sala", tipo: "info" })
+          });
+        });
+      });
+    }
+
+    function renderAlertas(id) {
+      const alertas = listarAlertas({ pacienteId: id });
+      const cont = document.getElementById("conteudo-alertas");
+      if (!alertas.length) { cont.innerHTML = '<div class="card"><p class="vazio">Sem alertas registrados.</p></div>'; return; }
+      cont.innerHTML = `
+        <article class="card">
+          <h2>🚨 Histórico de Alertas</h2>
+          <div class="lista-aud">
+            ${alertas.slice(0, 50).map(a => `
+              <div class="linha">
+                <span class="quando">${tempoDecorrido(a.criado_em)}</span>
+                <span>
+                  <span class="badge severidade-${a.severidade}">${ROTULO_SEVERIDADE[a.severidade] || a.severidade}</span>
+                  ${a.mensagem}
+                  <br/><small style="color:var(--color-text-muted)">
+                    Faixa esperada: ${a.faixa_esperada || "—"} ·
+                    Status: <strong>${a.status}</strong>
+                    ${a.acao_recomendada ? ` · Conduta: ${a.acao_recomendada}` : ""}
+                  </small>
+                </span>
+              </div>
+            `).join("")}
+          </div>
+        </article>
+      `;
+    }
+
+    function renderIntervencoes(id) {
+      const lista = listarIntervencoes(id);
+      const cont = document.getElementById("conteudo-intervencoes");
+      if (!lista.length) { cont.innerHTML = '<div class="card"><p class="vazio">Sem intervenções da equipe ainda.</p></div>'; return; }
+      cont.innerHTML = `
+        <article class="card">
+          <h2>📝 Intervenções da Equipe</h2>
+          <div class="lista-intervencoes">
+            ${lista.map(i => {
+              const autor = obterUsuario(i.autor_id);
+              return `
+                <div class="intervencao">
+                  <div>${i.texto.replace(/</g,"&lt;")}</div>
+                  <div class="quando">${formatarDataHora(i.timestamp)} · ${tempoDecorrido(i.timestamp)} · <strong>${autor?.nome || ""}</strong></div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </article>
+      `;
+    }
+
+    // ---------- Auto-aferição manual ----------
+    async function abrirModalAfericao() {
+      const id = seletor.value;
+      const overlay = document.createElement("div");
+      overlay.className = "modal-overlay aberto";
+      overlay.innerHTML = `
+        <div class="modal" style="max-width:480px">
+          <div class="modal-cabecalho">
+            <h2>🩺 Auto-aferição manual</h2>
+            <button type="button" class="btn-fechar" data-fechar aria-label="Fechar">×</button>
+          </div>
+          <p class="meta" style="color:var(--color-text-muted)">
+            Registre uma medição feita manualmente (por exemplo, com um aparelho não pareado).
+            Ela será inserida na simulação e gera alerta normalmente se estiver fora da faixa.
+          </p>
+          <div class="campo-form">
+            <label for="tipo-af">Tipo de medição</label>
+            <select id="tipo-af">
+              <option value="fc">Frequência cardíaca (bpm)</option>
+              <option value="spo2">Saturação O₂ (%)</option>
+              <option value="sistolica">Pressão sistólica (mmHg)</option>
+              <option value="diastolica">Pressão diastólica (mmHg)</option>
+              <option value="glicemia">Glicemia (mg/dL)</option>
+            </select>
+          </div>
+          <div class="campo-form">
+            <label for="valor-af">Valor</label>
+            <input type="number" id="valor-af" placeholder="Ex: 78" />
+          </div>
+          <div class="confirm-acoes">
+            <button type="button" class="btn btn-secundario" data-cancelar>Cancelar</button>
+            <button type="button" class="btn btn-primario" data-salvar>Registrar</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(overlay);
+      const fechar = () => overlay.remove();
+      overlay.querySelector("[data-fechar]").addEventListener("click", fechar);
+      overlay.querySelector("[data-cancelar]").addEventListener("click", fechar);
+      overlay.addEventListener("click", e => { if (e.target === overlay) fechar(); });
+      overlay.querySelector("[data-salvar]").addEventListener("click", async () => {
+        const tipo = overlay.querySelector("#tipo-af").value;
+        const val = parseFloat(overlay.querySelector("#valor-af").value);
+        if (Number.isNaN(val)) {
+          await alertar({ titulo: "Valor inválido", mensagem: "Informe um número válido." });
+          return;
+        }
+        simulador.forcarValor(tipo, val);
+        salvarMedicaoManual(id, { tipo, valor: val });
+        inserirMedicao({ tempo: Date.now(), paciente_id: id, tipo, valor: val, metadados: { origem: "MANUAL", autor: sessao.usuario_id } });
+        registrarAuditoria({ usuario_id: sessao.usuario_id, acao: "REGISTRAR_AFERICAO_MANUAL", tabela_afetada: "medicao", dados_depois: { paciente_id: id, tipo, valor: val } });
+        verificarSinais(simulador);
+        toast({ titulo: "Medição registrada", descricao: `${tipo.toUpperCase()}: ${val}`, tipo: "sucesso" });
+        fechar();
+      });
+      overlay.querySelector("#valor-af").focus();
+    }
+  </script>
+</body>
+</html>

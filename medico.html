@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Painel do Médico — MonitorCare</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/dashboard.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
+</head>
+<body>
+  <header class="cabecalho" role="banner">
+    <div class="cabecalho-inner">
+      <a href="index.html" class="logo">🩺 <span>MonitorCare</span></a>
+      <nav class="nav-principal" aria-label="Navegação principal">
+        <a href="index.html">Início</a>
+        <a href="arquitetura.html">Arquitetura</a>
+        <a href="banco.html">Banco</a>
+        <a href="fluxograma.html">Fluxo</a>
+        <a href="sobre.html">Sobre</a>
+      </nav>
+      <span data-slot-usuario></span>
+    </div>
+  </header>
+
+  <main class="conteudo">
+    <section class="barra-enfermeiro">
+      <div class="saudacao">
+        <h1 id="saudacao-medico">👨‍⚕️ Painel do Médico</h1>
+        <p class="contador" id="kpi-saudacao">CRM-SP — · Equipe MonitorCare</p>
+      </div>
+      <div class="controles-topo">
+        <button type="button" class="btn btn-primario" id="btn-nova-tele">➕ Agendar teleconsulta</button>
+      </div>
+    </section>
+
+    <section class="grade-kpi">
+      <div class="kpi">
+        <div class="rotulo">Pacientes sob cuidado</div>
+        <div class="numero" id="kpi-pacientes">—</div>
+      </div>
+      <div class="kpi alerta">
+        <div class="rotulo">Alertas críticos (24h)</div>
+        <div class="numero" id="kpi-criticos">—</div>
+      </div>
+      <div class="kpi warn">
+        <div class="rotulo">Alertas altos (24h)</div>
+        <div class="numero" id="kpi-altos">—</div>
+      </div>
+      <div class="kpi ok">
+        <div class="rotulo">Teleconsultas agendadas</div>
+        <div class="numero" id="kpi-teles">—</div>
+      </div>
+    </section>
+
+    <div class="tabs" role="tablist">
+      <button type="button" class="ativo" data-tab="rel"     role="tab">📋 Relatório consolidado</button>
+      <button type="button"               data-tab="alertas" role="tab">🚨 Alertas</button>
+      <button type="button"               data-tab="agenda"  role="tab">📅 Agenda</button>
+    </div>
+
+    <!-- TAB relatório -->
+    <div class="tab-painel ativo" data-painel="rel">
+      <section class="card">
+        <h2>Relatório consolidado dos pacientes</h2>
+        <table class="tabela-mc" id="tabela-pacientes">
+          <thead>
+            <tr>
+              <th>Paciente</th><th>Perfil</th><th>Comorbidades</th>
+              <th>Medicações</th><th>Plano de cuidado</th>
+              <th>Próx. teleconsulta</th><th>Alertas 24h</th><th>Ações</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </section>
+    </div>
+
+    <!-- TAB alertas -->
+    <div class="tab-painel" data-painel="alertas">
+      <section class="card">
+        <h2>Últimos alertas registrados</h2>
+        <div class="lista-aud" id="lista-alertas"></div>
+      </section>
+    </div>
+
+    <!-- TAB agenda -->
+    <div class="tab-painel" data-painel="agenda">
+      <section class="card">
+        <h2>Agenda de teleconsultas</h2>
+        <table class="tabela-mc">
+          <thead>
+            <tr><th>Paciente</th><th>Data/Hora</th><th>Profissional</th><th>Status</th><th>Sala</th><th>Ações</th></tr>
+          </thead>
+          <tbody id="tabela-teles"></tbody>
+        </table>
+      </section>
+    </div>
+
+    <p style="margin-top:1rem;color:var(--color-text-muted);font-size:0.9rem">
+      ℹ️ Esta visão simula o módulo <code>report-service</code> consolidando dados
+      de medições, alertas e teleconsultas em uma única tela do(a) médico(a).
+    </p>
+  </main>
+
+  <footer class="rodape">
+    <p>MonitorCare — Grupo 4 · Curso de Enfermagem</p>
+  </footer>
+
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script type="module" src="js/app.js"></script>
+
+  <script type="module">
+    import { exigirPerfil } from "./js/auth.js";
+    import {
+      listarPacientes, obterPacienteResumo, listarPlanosCuidado, listarTeleconsultas,
+      listarAlertas, obterUsuario, registrarAuditoria,
+      atualizarTeleconsulta, agendarTeleconsulta, adicionarMedicacao
+    } from "./js/mockdb.js";
+    import { formatarDataHora, tempoDecorrido } from "./js/utils.js";
+    import { ROTULO_SEVERIDADE } from "./js/alerts.js";
+    import { confirmar, alertar, toast } from "./js/ui.js";
+    import { abrirSalaVirtual } from "./js/sala-virtual.js";
+
+    const sessao = exigirPerfil(["MEDICO", "ADMIN"]);
+    if (!sessao) throw new Error("Acesso negado");
+
+    const usuarioLog = obterUsuario(sessao.usuario_id);
+    const credencial = usuarioLog?.crm || usuarioLog?.coren || sessao.perfil;
+    document.getElementById("saudacao-medico").textContent = `👨‍⚕️ ${sessao.nome}`;
+    document.getElementById("kpi-saudacao").textContent = `${credencial} · Equipe MonitorCare`;
+
+    registrarAuditoria({ usuario_id: sessao.usuario_id, acao: "ACESSAR_PAINEL_MEDICO", tabela_afetada: "paciente" });
+
+    // Tabs
+    document.querySelectorAll(".tabs button").forEach(b => {
+      b.addEventListener("click", () => {
+        document.querySelectorAll(".tabs button").forEach(x => x.classList.remove("ativo"));
+        document.querySelectorAll(".tab-painel").forEach(x => x.classList.remove("ativo"));
+        b.classList.add("ativo");
+        document.querySelector(`.tab-painel[data-painel="${b.dataset.tab}"]`).classList.add("ativo");
+      });
+    });
+
+    function renderTudo() {
+      // Permissão fina: médico vê só pacientes em que é responsável; admin vê todos.
+      const todos = listarPacientes();
+      const pacientes = sessao.perfil === "MEDICO"
+        ? todos.filter(p => p.medico_responsavel_id === sessao.usuario_id)
+        : todos;
+      const idsVisiveis = new Set(pacientes.map(p => p.id));
+      const desde24h = Date.now() - 24 * 60 * 60 * 1000;
+      const todosAlertas = listarAlertas({ desde: desde24h })
+        .filter(a => idsVisiveis.has(a.paciente_id));
+      const minhasTeles = listarTeleconsultas()
+        .filter(t => idsVisiveis.has(t.paciente_id));
+
+      document.getElementById("kpi-pacientes").textContent = pacientes.length;
+      document.getElementById("kpi-criticos").textContent = todosAlertas.filter(a => a.severidade === "CRITICA").length;
+      document.getElementById("kpi-altos").textContent    = todosAlertas.filter(a => a.severidade === "ALTA").length;
+      document.getElementById("kpi-teles").textContent    = minhasTeles.filter(t => t.status === "AGENDADA").length;
+
+      renderTabela(pacientes, todosAlertas);
+      renderAlertas(todosAlertas);
+      renderTeles(idsVisiveis);
+    }
+    renderTudo();
+
+    // ------- Tabela de pacientes -------
+    function renderTabela(pacientes, todosAlertas) {
+      const tbody = document.querySelector("#tabela-pacientes tbody");
+      tbody.innerHTML = "";
+      pacientes.forEach(p => {
+        const resumo = obterPacienteResumo(p.id);
+        const plano = (listarPlanosCuidado(p.id)[0]) || {};
+        const proxTele = listarTeleconsultas(p.id)
+          .filter(t => t.status === "AGENDADA")
+          .sort((a, b) => new Date(a.data_hora) - new Date(b.data_hora))[0];
+        const alertasPaciente = todosAlertas.filter(a => a.paciente_id === p.id);
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>
+            <strong>${resumo.nome}</strong><br/>
+            <small style="color:var(--color-text-muted)">${resumo.idade} anos · ${resumo.cartao_sus}</small>
+          </td>
+          <td><span class="badge">${p.perfil_clinico}</span></td>
+          <td>${p.comorbidades.join("<br/>")}</td>
+          <td>${p.medicamentos_uso.map(m => `${m.nome}<br/><small style="color:var(--color-text-muted)">${m.posologia}</small>`).join("<br/>")}</td>
+          <td>${plano.diagnostico_enfermagem
+            ? `<small style="color:var(--color-text-muted)">${plano.diagnostico_enfermagem}</small><br/><em>Início: ${plano.data_inicio}</em>`
+            : '<span class="vazio">Sem plano</span>'}</td>
+          <td>${proxTele
+            ? `${formatarDataHora(new Date(proxTele.data_hora).getTime())}<br/><small style="color:var(--color-text-muted)">${obterUsuario(proxTele.profissional_id)?.nome || ""}</small>`
+            : '<span class="vazio">—</span>'}</td>
+          <td style="text-align:center;font-weight:600">${alertasPaciente.length
+            ? `<span class="badge severidade-${alertasPaciente[0].severidade}">${alertasPaciente.length}</span>`
+            : '<span style="color:var(--color-text-muted)">0</span>'}</td>
+          <td style="white-space:nowrap">
+            <button type="button" class="btn btn-secundario btn-min" data-acao="prescrever" data-id="${p.id}">💊 Prescrever</button>
+            <button type="button" class="btn btn-secundario btn-min" data-acao="tele" data-id="${p.id}">📞 Tele</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      tbody.querySelectorAll('[data-acao="prescrever"]').forEach(b =>
+        b.addEventListener("click", () => abrirModalPrescricao(b.dataset.id))
+      );
+      tbody.querySelectorAll('[data-acao="tele"]').forEach(b =>
+        b.addEventListener("click", () => abrirModalAgendar(b.dataset.id))
+      );
+    }
+
+    // ------- Lista de alertas -------
+    function renderAlertas(todosAlertas) {
+      const listaAl = document.getElementById("lista-alertas");
+      if (!todosAlertas.length) {
+        listaAl.innerHTML = '<p class="vazio">Nenhum alerta nas últimas 24 horas.</p>';
+        return;
+      }
+      listaAl.innerHTML = "";
+      todosAlertas.slice(0, 30).forEach(a => {
+        const div = document.createElement("div");
+        div.className = "linha";
+        div.innerHTML = `
+          <span class="quando">${tempoDecorrido(a.criado_em)}</span>
+          <span>
+            <span class="badge severidade-${a.severidade}">${ROTULO_SEVERIDADE[a.severidade] || a.severidade}</span>
+            <strong>${a.paciente_nome}</strong> — ${a.mensagem}<br/>
+            <small style="color:var(--color-text-muted)">
+              Status: ${a.status} · Faixa: ${a.faixa_esperada || "—"}
+              ${a.acao_recomendada ? ` · Conduta sugerida: ${a.acao_recomendada}` : ""}
+            </small>
+          </span>
+        `;
+        listaAl.appendChild(div);
+      });
+    }
+
+    // ------- Teleconsultas -------
+    function renderTeles(idsVisiveis = null) {
+      const teleBody = document.getElementById("tabela-teles");
+      teleBody.innerHTML = "";
+      let teles = listarTeleconsultas();
+      if (idsVisiveis) teles = teles.filter(t => idsVisiveis.has(t.paciente_id));
+      teles
+        .sort((a, b) => new Date(b.data_hora) - new Date(a.data_hora))
+        .forEach(t => {
+          const u = obterUsuario(t.profissional_id);
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>${obterPacienteResumo(t.paciente_id)?.nome || t.paciente_id}</td>
+            <td>${formatarDataHora(new Date(t.data_hora).getTime())}</td>
+            <td>${u?.nome || ""}</td>
+            <td><span class="badge">${t.status}</span></td>
+            <td>${t.status === "CANCELADA" ? "—" : `<a href="${t.sala_virtual}" target="_blank" rel="noopener">Sala</a>`}</td>
+            <td style="white-space:nowrap">
+              ${t.status === "AGENDADA" ? `
+                <button type="button" class="btn btn-primario btn-min" data-acao="iniciar" data-id="${t.id}">▶ Iniciar</button>
+                <button type="button" class="btn btn-secundario btn-min" data-acao="cancelar" data-id="${t.id}">✕ Cancelar</button>
+              ` : ""}
+              ${t.status === "EM_ANDAMENTO" ? `
+                <button type="button" class="btn btn-primario btn-min" data-acao="finalizar" data-id="${t.id}">⏹ Finalizar</button>
+              ` : ""}
+            </td>
+          `;
+          if (t.anotacoes || t.prescricao) {
+            const tr2 = document.createElement("tr");
+            tr2.innerHTML = `<td colspan="6" style="font-size:0.85rem;color:var(--color-text-muted);background:var(--color-bg)">
+              ${t.anotacoes ? `📋 <strong>Anotações:</strong> ${t.anotacoes}` : ""}
+              ${t.prescricao ? `<br/>💊 <strong>Prescrição:</strong> ${typeof t.prescricao === "string" ? t.prescricao : JSON.stringify(t.prescricao)}` : ""}
+            </td>`;
+            teleBody.appendChild(tr);
+            teleBody.appendChild(tr2);
+          } else {
+            teleBody.appendChild(tr);
+          }
+        });
+
+      teleBody.querySelectorAll('[data-acao="iniciar"]').forEach(b =>
+        b.addEventListener("click", () => {
+          const teleId = b.dataset.id;
+          atualizarTeleconsulta(teleId, { status: "EM_ANDAMENTO" });
+          renderTudo();
+
+          const tele = listarTeleconsultas().find(t => t.id === teleId);
+          const pacResumo = obterPacienteResumo(tele.paciente_id);
+          abrirSalaVirtual({
+            teleId,
+            salaUrl: tele.sala_virtual,
+            paciente: { nome: pacResumo.nome, foto: pacResumo.foto },
+            profissional: { nome: sessao.nome },
+            aoEncerrar: async (segundos) => {
+              const minutos = Math.max(1, Math.round(segundos / 60));
+              // Já abre o modal de finalização sugerindo a duração real.
+              const ov = document.createElement("div");
+              ov.className = "modal-overlay aberto";
+              ov.innerHTML = `
+                <div class="modal" style="max-width:520px">
+                  <div class="modal-cabecalho">
+                    <h2>⏹ Finalizar teleconsulta</h2>
+                  </div>
+                  <p class="meta" style="color:var(--color-text-muted)">
+                    Duração registrada: <strong>${minutos} min</strong> (${segundos}s).
+                  </p>
+                  <div class="campo-form">
+                    <label for="anot-fim">Anotações da consulta</label>
+                    <textarea id="anot-fim" placeholder="Resumo, condutas, próximos passos…"></textarea>
+                  </div>
+                  <div class="confirm-acoes">
+                    <button type="button" class="btn btn-primario" data-salvar>Salvar e finalizar</button>
+                  </div>
+                </div>
+              `;
+              document.body.appendChild(ov);
+              ov.querySelector("[data-salvar]").addEventListener("click", () => {
+                atualizarTeleconsulta(teleId, {
+                  status: "REALIZADA",
+                  duracao_min: minutos,
+                  anotacoes: ov.querySelector("#anot-fim").value.trim() || "Atendimento realizado."
+                });
+                toast({ titulo: "Teleconsulta finalizada", tipo: "sucesso" });
+                ov.remove();
+                renderTudo();
+              });
+              ov.querySelector("#anot-fim").focus();
+            }
+          });
+        })
+      );
+      teleBody.querySelectorAll('[data-acao="cancelar"]').forEach(b =>
+        b.addEventListener("click", async () => {
+          if (await confirmar({ titulo: "Cancelar teleconsulta", mensagem: "Confirma o cancelamento?", confirmar: "Cancelar consulta", perigoso: true })) {
+            atualizarTeleconsulta(b.dataset.id, { status: "CANCELADA" });
+            toast({ titulo: "Teleconsulta cancelada", tipo: "info" });
+            renderTudo();
+          }
+        })
+      );
+      teleBody.querySelectorAll('[data-acao="finalizar"]').forEach(b =>
+        b.addEventListener("click", () => abrirModalFinalizar(b.dataset.id))
+      );
+    }
+
+    // ===========================
+    //  MODAIS
+    // ===========================
+    function abrirModalPrescricao(pacienteId) {
+      const resumo = obterPacienteResumo(pacienteId);
+      const ov = document.createElement("div");
+      ov.className = "modal-overlay aberto";
+      ov.innerHTML = `
+        <div class="modal" style="max-width:560px">
+          <div class="modal-cabecalho">
+            <h2>💊 Nova prescrição — ${resumo.nome}</h2>
+            <button type="button" class="btn-fechar" data-fechar aria-label="Fechar">×</button>
+          </div>
+          <p class="meta" style="color:var(--color-text-muted)">Cadastre a prescrição. Ela ficará vinculada à próxima teleconsulta agendada (ou criamos uma).</p>
+          <div class="campo-form">
+            <label for="medicamento">Medicamento</label>
+            <input type="text" id="medicamento" placeholder="Ex: Losartana 50mg" />
+          </div>
+          <div class="campo-form">
+            <label for="posologia">Posologia / instruções</label>
+            <textarea id="posologia" placeholder="Ex: 1 comprimido a cada 12h, por 30 dias"></textarea>
+          </div>
+          <div class="campo-form">
+            <label for="obs-prescricao">Observações clínicas</label>
+            <textarea id="obs-prescricao" placeholder="Observações para o enfermeiro / paciente…"></textarea>
+          </div>
+          <div class="confirm-acoes">
+            <button type="button" class="btn btn-secundario" data-cancelar>Cancelar</button>
+            <button type="button" class="btn btn-primario" data-salvar>Salvar prescrição</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(ov);
+      const close = () => ov.remove();
+      ov.querySelector("[data-fechar]").addEventListener("click", close);
+      ov.querySelector("[data-cancelar]").addEventListener("click", close);
+      ov.addEventListener("click", e => { if (e.target === ov) close(); });
+      ov.querySelector("[data-salvar]").addEventListener("click", async () => {
+        const medicamento = ov.querySelector("#medicamento").value.trim();
+        const posologia = ov.querySelector("#posologia").value.trim();
+        const obs = ov.querySelector("#obs-prescricao").value.trim();
+        if (!medicamento || !posologia) {
+          await alertar({ titulo: "Campos obrigatórios", mensagem: "Informe pelo menos o medicamento e a posologia." });
+          return;
+        }
+
+        // 1) Adiciona ao prontuário do paciente (medicamentos_uso).
+        adicionarMedicacao(pacienteId, {
+          nome: medicamento,
+          posologia: posologia + (obs ? ` (Obs.: ${obs})` : ""),
+          prescrito_por: sessao.usuario_id
+        });
+
+        // 2) Vincula à próxima teleconsulta agendada (ou cria uma).
+        let tele = listarTeleconsultas(pacienteId).find(t => t.status === "AGENDADA");
+        if (!tele) {
+          tele = agendarTeleconsulta({
+            paciente_id: pacienteId,
+            profissional_id: sessao.usuario_id,
+            data_hora: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+            duracao_min: 20,
+            anotacoes: "Acompanhamento da prescrição emitida"
+          });
+        }
+        atualizarTeleconsulta(tele.id, {
+          prescricao: `${medicamento} — ${posologia}` + (obs ? ` (Obs.: ${obs})` : "")
+        });
+
+        toast({
+          titulo: "Prescrição salva",
+          descricao: `${medicamento} adicionado ao prontuário e vinculado à teleconsulta de ${formatarDataHora(new Date(tele.data_hora).getTime())}.`,
+          tipo: "sucesso"
+        });
+        close();
+        renderTudo();
+      });
+      ov.querySelector("#medicamento").focus();
+    }
+
+    function abrirModalFinalizar(teleId) {
+      const ov = document.createElement("div");
+      ov.className = "modal-overlay aberto";
+      ov.innerHTML = `
+        <div class="modal" style="max-width:520px">
+          <div class="modal-cabecalho">
+            <h2>⏹ Finalizar teleconsulta</h2>
+            <button type="button" class="btn-fechar" data-fechar aria-label="Fechar">×</button>
+          </div>
+          <div class="campo-form">
+            <label for="anot-fim">Anotações da consulta</label>
+            <textarea id="anot-fim" placeholder="Resumo do atendimento, condutas, próximos passos…"></textarea>
+          </div>
+          <div class="confirm-acoes">
+            <button type="button" class="btn btn-secundario" data-cancelar>Cancelar</button>
+            <button type="button" class="btn btn-primario" data-salvar>Finalizar</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(ov);
+      const close = () => ov.remove();
+      ov.querySelector("[data-fechar]").addEventListener("click", close);
+      ov.querySelector("[data-cancelar]").addEventListener("click", close);
+      ov.querySelector("[data-salvar]").addEventListener("click", () => {
+        atualizarTeleconsulta(teleId, {
+          status: "REALIZADA",
+          anotacoes: ov.querySelector("#anot-fim").value.trim() || "Atendimento realizado."
+        });
+        toast({ titulo: "Teleconsulta finalizada", tipo: "sucesso" });
+        close();
+        renderTudo();
+      });
+      ov.querySelector("#anot-fim").focus();
+    }
+
+    function abrirModalAgendar(pacienteId = null) {
+      const ov = document.createElement("div");
+      ov.className = "modal-overlay aberto";
+      const opts = listarPacientes().map(p => {
+        const resumo = obterPacienteResumo(p.id);
+        return `<option value="${p.id}" ${p.id === pacienteId ? "selected" : ""}>${resumo.nome}</option>`;
+      }).join("");
+      const agora = new Date(Date.now() + 60 * 60 * 1000);
+      const sugestao = agora.toISOString().substring(0, 16); // yyyy-mm-ddThh:mm
+      ov.innerHTML = `
+        <div class="modal" style="max-width:520px">
+          <div class="modal-cabecalho">
+            <h2>📞 Agendar teleconsulta</h2>
+            <button type="button" class="btn-fechar" data-fechar aria-label="Fechar">×</button>
+          </div>
+          <div class="campo-form">
+            <label for="ag-paciente">Paciente</label>
+            <select id="ag-paciente">${opts}</select>
+          </div>
+          <div class="campo-form">
+            <label for="ag-data">Data e hora</label>
+            <input type="datetime-local" id="ag-data" value="${sugestao}" />
+          </div>
+          <div class="campo-form">
+            <label for="ag-dur">Duração (min)</label>
+            <input type="number" id="ag-dur" value="30" min="10" max="120" />
+          </div>
+          <div class="campo-form">
+            <label for="ag-anot">Anotações iniciais</label>
+            <textarea id="ag-anot" placeholder="Motivo da consulta, queixa principal…"></textarea>
+          </div>
+          <div class="confirm-acoes">
+            <button type="button" class="btn btn-secundario" data-cancelar>Cancelar</button>
+            <button type="button" class="btn btn-primario" data-salvar>Agendar</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(ov);
+      const close = () => ov.remove();
+      ov.querySelector("[data-fechar]").addEventListener("click", close);
+      ov.querySelector("[data-cancelar]").addEventListener("click", close);
+      ov.querySelector("[data-salvar]").addEventListener("click", async () => {
+        const dataHora = ov.querySelector("#ag-data").value;
+        if (!dataHora) { await alertar({ titulo: "Data inválida", mensagem: "Informe data e hora." }); return; }
+        agendarTeleconsulta({
+          paciente_id: ov.querySelector("#ag-paciente").value,
+          profissional_id: sessao.usuario_id,
+          data_hora: new Date(dataHora).toISOString(),
+          duracao_min: parseInt(ov.querySelector("#ag-dur").value, 10),
+          anotacoes: ov.querySelector("#ag-anot").value.trim()
+        });
+        toast({ titulo: "Teleconsulta agendada", tipo: "sucesso" });
+        close();
+        renderTudo();
+      });
+    }
+
+    document.getElementById("btn-nova-tele").addEventListener("click", () => abrirModalAgendar());
+  </script>
+</body>
+</html>

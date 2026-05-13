@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arquitetura — MonitorCare</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/dashboard.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
+</head>
+<body>
+  <header class="cabecalho" role="banner">
+    <div class="cabecalho-inner">
+      <a href="index.html" class="logo">🩺 <span>MonitorCare</span></a>
+      <nav class="nav-principal" aria-label="Navegação principal">
+        <a href="index.html">Início</a>
+        <a href="arquitetura.html">Arquitetura</a>
+        <a href="banco.html">Banco</a>
+        <a href="fluxograma.html">Fluxo</a>
+        <a href="sobre.html">Sobre</a>
+      </nav>
+      <span data-slot-usuario></span>
+    </div>
+  </header>
+
+  <main class="conteudo">
+    <section style="text-align:center;margin-bottom:1.5rem">
+      <h1>Arquitetura do Sistema</h1>
+      <p style="color:var(--color-text-muted);max-width:760px;margin:0 auto">
+        Plataforma de <strong>eHealth</strong> baseada em arquitetura
+        <strong>cloud-native</strong>, com integração IoT para captura de
+        sinais vitais, processamento em tempo real e dashboard para a equipe
+        de enfermagem. Documento técnico do Grupo 4.
+      </p>
+    </section>
+
+    <!-- ATORES -->
+    <section class="card" style="margin-bottom:1rem">
+      <h2>Atores do Sistema</h2>
+      <table class="tabela-mc">
+        <thead>
+          <tr><th>Ator</th><th>Função</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>👴 <span class="badge perfil-PACIENTE">Paciente</span></td>
+              <td>Realiza aferições e acompanha o próprio histórico via app.</td></tr>
+          <tr><td>👩‍⚕️ <span class="badge perfil-ENFERMEIRO">Enfermeiro</span></td>
+              <td>Monitora dados, recebe alertas, realiza teleorientação.</td></tr>
+          <tr><td>👨‍⚕️ <span class="badge perfil-MEDICO">Médico</span></td>
+              <td>Acessa relatórios, ajusta condutas, atende intercorrências.</td></tr>
+          <tr><td>🛡️ <span class="badge perfil-ADMIN">Administrador</span></td>
+              <td>Gerencia usuários, dispositivos e configurações do sistema.</td></tr>
+          <tr><td>📱 <span class="badge">Dispositivos IoT</span></td>
+              <td>Coletam e transmitem dados biométricos via Bluetooth/MQTT.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- CAMADAS -->
+    <section style="margin-top:1.5rem">
+      <h2>Arquitetura em Camadas</h2>
+
+      <div class="camadas">
+        <article class="camada apresentacao">
+          <h3>1 · Apresentação</h3>
+          <p class="descricao">Aplicações que o usuário vê. Acesso via HTTPS / WebSocket.</p>
+          <div class="componentes">
+            <span class="componente">📱 App Paciente (React Native)</span>
+            <span class="componente">💻 Dashboard Web (Next.js)</span>
+            <span class="componente">📱 App Enfermeiro (React Native)</span>
+          </div>
+        </article>
+
+        <div class="seta-camada" aria-hidden="true">⬇  HTTPS / WSS</div>
+
+        <article class="camada gateway">
+          <h3>2 · Gateway / API</h3>
+          <p class="descricao">Roteamento, autenticação centralizada e rate-limit.</p>
+          <div class="componentes">
+            <span class="componente">🚪 API Gateway (Kong / NGINX)</span>
+            <span class="componente">🔐 Auth (Keycloak + OAuth 2.0 + JWT)</span>
+          </div>
+        </article>
+
+        <div class="seta-camada" aria-hidden="true">⬇</div>
+
+        <article class="camada aplicacao">
+          <h3>3 · Aplicação (Microsserviços)</h3>
+          <p class="descricao">Cada serviço tem responsabilidade única — NestJS / FastAPI.</p>
+          <div class="componentes">
+            <span class="componente">🔐 auth-service</span>
+            <span class="componente">👤 user-service</span>
+            <span class="componente">🏥 patient-service</span>
+            <span class="componente">📟 device-service</span>
+            <span class="componente">📊 measurement-service</span>
+            <span class="componente">🚨 alert-service</span>
+            <span class="componente">📩 notification-service</span>
+            <span class="componente">🩺 careplan-service</span>
+            <span class="componente">📞 teleconsult-service</span>
+            <span class="componente">📈 report-service</span>
+          </div>
+        </article>
+
+        <div class="seta-camada" aria-hidden="true">⬇</div>
+
+        <article class="camada dados">
+          <h3>4 · Dados &amp; Mensageria</h3>
+          <p class="descricao">Persistência relacional, séries temporais, cache e filas.</p>
+          <div class="componentes">
+            <span class="componente">🐘 PostgreSQL 15 (relacional)</span>
+            <span class="componente">⏱ TimescaleDB (séries temporais)</span>
+            <span class="componente">⚡ Redis (cache + sessão)</span>
+            <span class="componente">📤 RabbitMQ / Kafka</span>
+            <span class="componente">📡 Mosquitto (MQTT IoT)</span>
+            <span class="componente">🗂 MinIO / S3 (object storage)</span>
+          </div>
+        </article>
+
+        <div class="seta-camada" aria-hidden="true">⬆ MQTT / HTTPS</div>
+
+        <article class="camada iot">
+          <h3>5 · Dispositivos (IoT)</h3>
+          <p class="descricao">Equipamentos digitais coletam os sinais vitais do paciente em casa.</p>
+          <div class="componentes">
+            <span class="componente">⌚ Smartwatch</span>
+            <span class="componente">🩸 Oxímetro</span>
+            <span class="componente">🩺 Tensiômetro digital</span>
+            <span class="componente">💉 Glicosímetro</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- FLUXO DE DADOS -->
+    <section class="card" style="margin-top:1.5rem">
+      <h2>Fluxo de Captura dos Sinais Vitais</h2>
+      <ol style="padding-left:1.25rem;line-height:1.7">
+        <li>Dispositivo IoT realiza a aferição (oxímetro, tensiômetro, etc.).</li>
+        <li>Dados seguem por <strong>Bluetooth</strong> até o app do paciente.</li>
+        <li>App publica mensagem MQTT no tópico <code>/paciente/{id}/medicao</code>.</li>
+        <li>MQTT broker repassa ao <strong>measurement-service</strong>.</li>
+        <li>O serviço valida o <em>payload</em>, normaliza e persiste:
+          <ul>
+            <li>↳ <strong>TimescaleDB</strong> (série temporal)</li>
+            <li>↳ <strong>Redis</strong> (último valor)</li>
+            <li>↳ <strong>RabbitMQ</strong> (evento)</li>
+          </ul>
+        </li>
+        <li><strong>alert-service</strong> consome o evento, aplica regras clínicas
+            e — se necessário — chama o <strong>notification-service</strong>.</li>
+        <li>Equipe recebe push/SMS/WhatsApp; dashboard atualiza via <strong>WebSocket</strong>.</li>
+      </ol>
+    </section>
+
+    <!-- REGRAS DE ALERTA -->
+    <section class="card" style="margin-top:1rem">
+      <h2>Regras de Alerta (tabela 5.2)</h2>
+      <table class="tabela-mc">
+        <thead>
+          <tr>
+            <th>Parâmetro</th><th>Valor</th><th>Severidade</th><th>Ação</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Frequência cardíaca</td><td>&lt; 50 ou &gt; 120 bpm</td>
+              <td><span class="badge severidade-ALTA">Alta</span></td>
+              <td>Alerta imediato</td></tr>
+          <tr><td>Saturação O₂ (SpO₂)</td><td>&lt; 90 %</td>
+              <td><span class="badge severidade-CRITICA">Crítica</span></td>
+              <td>Alerta + ligação automática</td></tr>
+          <tr><td>Pressão arterial</td><td>&gt; 180/110 mmHg</td>
+              <td><span class="badge severidade-CRITICA">Crítica</span></td>
+              <td>Alerta + protocolo de emergência</td></tr>
+          <tr><td>Glicemia</td><td>&lt; 70 ou &gt; 250 mg/dL</td>
+              <td><span class="badge severidade-ALTA">Alta</span></td>
+              <td>Alerta + orientação</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- SEGURANÇA -->
+    <section class="card" style="margin-top:1rem">
+      <h2>Segurança e LGPD</h2>
+      <ul class="lista-beneficios">
+        <li><strong>TLS 1.3</strong> em todas as conexões (criptografia em trânsito)</li>
+        <li><strong>AES-256</strong> no banco e em backups (criptografia em repouso)</li>
+        <li>Tokenização de CPF e cartão SUS</li>
+        <li>Auditoria completa — toda ação fica registrada na tabela <code>auditoria</code></li>
+        <li><strong>RBAC</strong> com 4 perfis: Paciente · Enfermeiro · Médico · Admin</li>
+        <li>Conformidade com <strong>LGPD</strong>, <strong>COFEN 696/2022</strong>, <strong>CFM 2.314/2022</strong> e <strong>HL7 FHIR R4</strong></li>
+      </ul>
+    </section>
+
+    <!-- STACK -->
+    <section class="card" style="margin-top:1rem">
+      <h2>Stack Tecnológica (resumo)</h2>
+      <table class="tabela-mc">
+        <tbody>
+          <tr><th>Frontend Web</th><td>Next.js + TypeScript + TailwindCSS</td></tr>
+          <tr><th>Frontend Mobile</th><td>React Native + Expo</td></tr>
+          <tr><th>Backend</th><td>NestJS (Node.js) / FastAPI (Python)</td></tr>
+          <tr><th>Tempo real</th><td>WebSocket (Socket.IO)</td></tr>
+          <tr><th>IoT</th><td>MQTT — Eclipse Mosquitto</td></tr>
+          <tr><th>Mensageria</th><td>RabbitMQ / Apache Kafka</td></tr>
+          <tr><th>Cache</th><td>Redis</td></tr>
+          <tr><th>Autenticação</th><td>Keycloak + OAuth 2.0 + JWT</td></tr>
+          <tr><th>Banco relacional</th><td>PostgreSQL 15+</td></tr>
+          <tr><th>Banco de séries</th><td>TimescaleDB</td></tr>
+          <tr><th>Object storage</th><td>MinIO / AWS S3</td></tr>
+          <tr><th>Container / Orquestração</th><td>Docker + Kubernetes</td></tr>
+          <tr><th>CI/CD</th><td>GitHub Actions</td></tr>
+          <tr><th>Observabilidade</th><td>Prometheus + Grafana + ELK</td></tr>
+          <tr><th>Vídeo</th><td>Jitsi Meet</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <p style="margin-top:1.25rem;color:var(--color-text-muted);font-size:0.9rem">
+      ⚠️ Esta é a arquitetura <em>alvo</em>. A demonstração visual rodando no
+      GitHub Pages é <strong>100 % estática</strong> — ela simula no navegador
+      o comportamento dos serviços de aplicação. Veja <a href="banco.html">Banco</a>
+      para o schema completo das 9 tabelas.
+    </p>
+  </main>
+
+  <footer class="rodape">
+    <p>MonitorCare — Grupo 4 · Curso de Enfermagem</p>
+  </footer>
+
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

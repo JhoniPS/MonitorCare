@@ -1,0 +1,661 @@
+/* ==========================================================================
+   MonitorCare — Estilos dos dashboards (paciente e enfermeiro)
+   ========================================================================== */
+
+/* ---------- Header do paciente ---------- */
+.bloco-paciente {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  padding: 1rem 1.25rem;
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 1.5rem;
+}
+.bloco-paciente img {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 3px solid rgba(14,165,233,0.2);
+}
+.bloco-paciente .info { flex: 1; }
+.bloco-paciente .info h2 { margin: 0; }
+.bloco-paciente .info .meta {
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+}
+
+.controles-topo {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.controles-topo select {
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  font-family: inherit;
+  font-size: 0.95rem;
+}
+
+/* ---------- Grid de sinais vitais 2x2 ---------- */
+.grade-vitais {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.25rem;
+}
+.card-vital {
+  position: relative;
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  padding: 1.25rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  border-top: 4px solid var(--color-primary);
+  transition: box-shadow 0.2s;
+}
+.card-vital.atencao { border-top-color: var(--color-warning); }
+.card-vital.critico {
+  border-top-color: var(--color-critical);
+  animation: piscar-card 1.2s ease-in-out infinite;
+}
+@keyframes piscar-card {
+  0%, 100% { box-shadow: var(--shadow-md); }
+  50%      { box-shadow: 0 0 0 4px rgba(239,68,68,0.25), var(--shadow-md); }
+}
+
+.card-vital .topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.card-vital .topo .nome {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+  color: var(--color-text);
+}
+.card-vital .valor-bloco {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin: 0.25rem 0;
+}
+.card-vital .valor {
+  font-size: 3rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  transition: color 0.3s, transform 0.3s;
+}
+.card-vital .valor.pulse { transform: scale(1.06); }
+.card-vital .unidade {
+  color: var(--color-text-muted);
+  font-size: 1rem;
+}
+.card-vital .faixa-referencia {
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+.card-vital .descricao {
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  margin-top: 0.25rem;
+}
+.card-vital .grafico-wrap {
+  height: 80px;
+  margin-top: 0.5rem;
+}
+.card-vital .atualizado {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+  text-align: right;
+}
+
+/* ---------- Header do enfermeiro ---------- */
+.barra-enfermeiro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.barra-enfermeiro .saudacao h1 { margin: 0; font-size: 1.5rem; }
+.barra-enfermeiro .saudacao .contador { color: var(--color-text-muted); }
+
+.filtros {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+}
+.filtros button {
+  padding: 0.45rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+}
+.filtros button.ativo {
+  background: var(--color-primary);
+  color: #fff;
+  border-color: var(--color-primary);
+}
+
+/* ---------- Painel de alertas ativos ---------- */
+.painel-alertas {
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 1rem 1.25rem;
+  margin-bottom: 1.5rem;
+}
+.painel-alertas h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.1rem;
+  margin-bottom: 0.75rem;
+}
+.lista-alertas {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-height: 240px;
+  overflow-y: auto;
+}
+.alerta-linha {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.55rem 0.75rem;
+  border-left: 4px solid var(--color-warning);
+  background: #FFFBEB;
+  border-radius: var(--radius);
+}
+.alerta-linha.critico { border-left-color: var(--color-critical); background: #FEF2F2; }
+.alerta-linha .quando {
+  margin-left: auto;
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.vazio {
+  color: var(--color-text-muted);
+  font-style: italic;
+  padding: 0.5rem 0;
+}
+
+/* ---------- Grid de pacientes ---------- */
+.grade-pacientes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.25rem;
+}
+.card-paciente {
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.card-paciente .topo {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+.card-paciente img {
+  width: 52px;
+  height: 52px;
+  flex: 0 0 52px;
+  border-radius: 50%;
+  border: 2px solid var(--color-border);
+}
+.card-paciente .topo .info {
+  flex: 1 1 0;
+  min-width: 0;                 /* permite shrink dos filhos */
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.card-paciente .topo .info .titulo-linha {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.card-paciente .topo .info h3 {
+  margin: 0;
+  font-size: 1.02rem;
+  line-height: 1.25;
+  word-break: break-word;
+}
+.card-paciente .topo .info .tags-paciente {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-wrap: wrap;
+}
+.card-paciente .topo .info .meta-paciente {
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+.card-paciente .topo .info .condicao {
+  font-size: 0.85rem;
+  color: var(--color-text);
+  line-height: 1.35;
+}
+.mini-sinais {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.5rem;
+}
+.mini-sinal {
+  background: var(--color-bg);
+  padding: 0.5rem 0.65rem;
+  border-radius: var(--radius);
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+.mini-sinal .rotulo {
+  font-size: 0.72rem;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.mini-sinal .valor {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.acoes-paciente {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: auto;
+}
+.acoes-paciente .btn { flex: 1; padding: 0.55rem 0.75rem; font-size: 0.9rem; }
+
+/* ---------- Modal de detalhes / intervenção ---------- */
+.modal .graficos-detalhe {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.modal .graficos-detalhe .grafico-card {
+  background: var(--color-bg);
+  border-radius: var(--radius);
+  padding: 0.5rem;
+}
+.modal .graficos-detalhe .grafico-card h4 {
+  margin: 0 0 0.25rem;
+  font-size: 0.9rem;
+}
+.modal .graficos-detalhe canvas { height: 120px !important; }
+
+.lista-intervencoes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+.intervencao {
+  background: var(--color-bg);
+  border-radius: var(--radius);
+  padding: 0.65rem 0.85rem;
+}
+.intervencao .quando {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+/* ---------- Fluxograma ---------- */
+.fluxograma {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+  margin: 2rem 0;
+  position: relative;
+}
+.etapa {
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  padding: 1.25rem;
+  text-align: center;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: border-color 0.2s, transform 0.15s;
+  position: relative;
+  z-index: 1;
+}
+.etapa:hover { transform: translateY(-3px); }
+.etapa.ativa { border-color: var(--color-primary); }
+.etapa .icone-grande {
+  font-size: 2.5rem;
+  display: block;
+  margin-bottom: 0.5rem;
+}
+.etapa h3 { margin: 0.25rem 0; }
+.etapa .descricao {
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+  display: none;
+  margin-top: 0.75rem;
+  text-align: left;
+}
+.etapa.ativa .descricao { display: block; }
+
+/* Linha + pacote animado */
+.fluxo-trilha {
+  position: absolute;
+  top: 50%;
+  left: 8%;
+  right: 8%;
+  height: 4px;
+  background: rgba(14,165,233,0.15);
+  border-radius: 2px;
+  z-index: 0;
+  transform: translateY(-50%);
+}
+.pacote {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  box-shadow: 0 0 0 4px rgba(14,165,233,0.25);
+  top: 50%;
+  left: 8%;
+  transform: translate(-50%, -50%);
+  animation: viajar 8s linear infinite;
+  z-index: 2;
+}
+@keyframes viajar {
+  0%   { left: 8%; }
+  100% { left: 92%; }
+}
+
+/* ---------- Sobre ---------- */
+.lista-beneficios {
+  list-style: disc;
+  padding-left: 1.25rem;
+  color: var(--color-text);
+}
+.lista-beneficios li { margin-bottom: 0.35rem; }
+.grade-equipe {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+.cartao-membro {
+  background: var(--color-bg);
+  border-radius: var(--radius);
+  padding: 0.75rem 1rem;
+  text-align: center;
+}
+.cartao-membro .nome { font-weight: 600; }
+.cartao-membro .papel {
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+
+/* ==========================================================================
+   Arquitetura / Banco / Tabelas
+   ========================================================================== */
+
+.tabela-mc {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+  background: var(--color-surface);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.tabela-mc thead {
+  background: var(--color-bg);
+}
+.tabela-mc th,
+.tabela-mc td {
+  padding: 0.55rem 0.75rem;
+  text-align: left;
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: top;
+}
+.tabela-mc th { font-weight: 600; color: var(--color-text); }
+.tabela-mc tbody tr:last-child td { border-bottom: 0; }
+.tabela-mc tbody tr:hover { background: rgba(14,165,233,0.04); }
+
+.codigo {
+  background: #0F172A;
+  color: #E2E8F0;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius);
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.85rem;
+  overflow-x: auto;
+  white-space: pre;
+  line-height: 1.5;
+  margin: 0.5rem 0 1rem;
+}
+.codigo .kw { color: #F472B6; }
+.codigo .tp { color: #38BDF8; }
+.codigo .st { color: #FACC15; }
+
+.badge {
+  display: inline-block;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  background: rgba(14,165,233,0.12);
+  color: var(--color-primary-dark);
+  margin-right: 0.3rem;
+}
+.badge.severidade-BAIXA   { background: #E0F2FE; color: #075985; }
+.badge.severidade-MEDIA   { background: #FEF3C7; color: #854D0E; }
+.badge.severidade-ALTA    { background: #FEE2E2; color: #991B1B; }
+.badge.severidade-CRITICA { background: #FEE2E2; color: #fff; background-color: #DC2626; }
+
+.badge.perfil-PACIENTE    { background: #DBEAFE; color: #1E40AF; }
+.badge.perfil-ENFERMEIRO  { background: #DCFCE7; color: #166534; }
+.badge.perfil-MEDICO      { background: #F3E8FF; color: #6B21A8; }
+.badge.perfil-ADMIN       { background: #FFE4E6; color: #9F1239; }
+
+/* ---------- Camadas da arquitetura ---------- */
+.camadas {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  margin-top: 1rem;
+}
+.camada {
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  padding: 1rem 1.25rem;
+  border-left: 6px solid var(--color-primary);
+}
+.camada h3 { margin: 0 0 0.25rem; display: flex; align-items: center; gap: 0.5rem; }
+.camada .descricao { color: var(--color-text-muted); font-size: 0.92rem; margin-bottom: 0.6rem; }
+.camada .componentes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.camada .componente {
+  background: var(--color-bg);
+  padding: 0.35rem 0.7rem;
+  border-radius: var(--radius);
+  font-size: 0.85rem;
+}
+.camada.apresentacao { border-left-color: #0EA5E9; }
+.camada.gateway      { border-left-color: #6366F1; }
+.camada.aplicacao    { border-left-color: #14B8A6; }
+.camada.dados        { border-left-color: #F97316; }
+.camada.iot          { border-left-color: #22C55E; }
+
+.seta-camada {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-muted);
+  font-weight: 700;
+  font-size: 1.4rem;
+  margin: -0.25rem 0;
+}
+
+/* ---------- Diagrama ER ---------- */
+.grade-tabelas-er {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+.tabela-er {
+  background: var(--color-surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--color-border);
+  overflow: hidden;
+}
+.tabela-er header {
+  background: var(--color-primary);
+  color: #fff;
+  padding: 0.5rem 0.75rem;
+  font-weight: 600;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.tabela-er header .qtd {
+  background: rgba(255,255,255,0.18);
+  border-radius: 999px;
+  padding: 0.05rem 0.55rem;
+  font-size: 0.75rem;
+}
+.tabela-er ul {
+  margin: 0;
+  padding: 0.4rem 0.75rem 0.6rem;
+  font-size: 0.85rem;
+}
+.tabela-er li {
+  padding: 0.18rem 0;
+  border-bottom: 1px dashed var(--color-border);
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.tabela-er li:last-child { border-bottom: 0; }
+.tabela-er li .tipo {
+  color: var(--color-text-muted);
+  font-size: 0.78rem;
+  font-family: ui-monospace, monospace;
+}
+.tabela-er li.pk      { font-weight: 600; color: var(--color-primary-dark); }
+.tabela-er li.fk .tipo:after { content: " 🔗"; }
+
+/* ---------- Cards de KPI ---------- */
+.grade-kpi {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+.kpi {
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  padding: 1rem 1.25rem;
+}
+.kpi .rotulo {
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.kpi .numero {
+  font-size: 2.2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  margin-top: 0.25rem;
+}
+.kpi.alerta .numero  { color: var(--color-critical); }
+.kpi.warn .numero    { color: var(--color-warning); }
+.kpi.ok .numero      { color: var(--color-normal); }
+
+/* ---------- Status de dispositivos ---------- */
+.barra-bateria {
+  width: 100%;
+  height: 6px;
+  background: var(--color-border);
+  border-radius: 3px;
+  overflow: hidden;
+  margin-top: 0.25rem;
+}
+.barra-bateria > span {
+  display: block;
+  height: 100%;
+  background: var(--color-normal);
+}
+.barra-bateria.media > span     { background: var(--color-warning); }
+.barra-bateria.baixa > span     { background: var(--color-critical); }
+
+/* ---------- Listagens (admin/auditoria) ---------- */
+.lista-aud {
+  font-size: 0.85rem;
+  max-height: 380px;
+  overflow-y: auto;
+}
+.lista-aud .linha {
+  padding: 0.45rem 0.65rem;
+  border-bottom: 1px solid var(--color-border);
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  gap: 0.5rem;
+}
+.lista-aud .linha:last-child { border-bottom: 0; }
+.lista-aud .quando { color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+
+/* ---------- Tabs simples ---------- */
+.tabs {
+  display: flex;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--color-border);
+  margin-bottom: 1rem;
+  overflow-x: auto;
+}
+.tabs button {
+  background: transparent;
+  border: 0;
+  padding: 0.6rem 1rem;
+  font-weight: 500;
+  color: var(--color-text-muted);
+  border-bottom: 3px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tabs button.ativo {
+  color: var(--color-primary-dark);
+  border-bottom-color: var(--color-primary);
+}
+.tab-painel { display: none; }
+.tab-painel.ativo { display: block; }

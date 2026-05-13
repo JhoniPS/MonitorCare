@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Painel do Enfermeiro — MonitorCare</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/dashboard.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
+</head>
+<body>
+  <header class="cabecalho" role="banner">
+    <div class="cabecalho-inner">
+      <a href="index.html" class="logo">🩺 <span>MonitorCare</span></a>
+      <nav class="nav-principal" aria-label="Navegação principal">
+        <a href="index.html">Início</a>
+        <a href="arquitetura.html">Arquitetura</a>
+        <a href="banco.html">Banco</a>
+        <a href="fluxograma.html">Fluxo</a>
+        <a href="sobre.html">Sobre</a>
+      </nav>
+      <span data-slot-usuario></span>
+    </div>
+  </header>
+
+  <main class="conteudo">
+    <section class="barra-enfermeiro">
+      <div class="saudacao">
+        <h1 id="saudacao-h1">👩‍⚕️ Painel de enfermagem</h1>
+        <p class="contador" id="contador-pacientes">— pacientes monitorados</p>
+      </div>
+      <div class="controles-topo">
+        <button type="button" class="btn btn-secundario" id="btn-pausar-todos">⏸ Pausar tudo</button>
+      </div>
+    </section>
+
+    <!-- KPIs -->
+    <section class="grade-kpi">
+      <div class="kpi"><div class="rotulo">Pacientes</div><div class="numero" id="kpi-pac">—</div></div>
+      <div class="kpi alerta"><div class="rotulo">Alertas críticos (24h)</div><div class="numero" id="kpi-criticos">—</div></div>
+      <div class="kpi warn"><div class="rotulo">Alertas altos (24h)</div><div class="numero" id="kpi-altos">—</div></div>
+      <div class="kpi ok"><div class="rotulo">Em atendimento</div><div class="numero" id="kpi-atend">—</div></div>
+    </section>
+
+    <section class="filtros" role="tablist" aria-label="Filtrar pacientes">
+      <button type="button" class="ativo" data-filtro="todos" role="tab" aria-selected="true">Todos</button>
+      <button type="button" data-filtro="alerta" role="tab" aria-selected="false">🔴 Em Alerta</button>
+      <button type="button" data-filtro="estavel" role="tab" aria-selected="false">🟢 Estáveis</button>
+    </section>
+
+    <div class="barra-busca">
+      <input type="search" id="busca-paciente" placeholder="🔎 Buscar paciente por nome ou condição…" aria-label="Buscar paciente" />
+      <select id="filtro-severidade" aria-label="Filtrar alertas por severidade">
+        <option value="">Severidade: todas</option>
+        <option value="CRITICA">Apenas Críticos</option>
+        <option value="ALTA">Apenas Altos</option>
+        <option value="MEDIA">Apenas Médios</option>
+      </select>
+      <select id="filtro-status" aria-label="Filtrar alertas por status">
+        <option value="">Status: todos</option>
+        <option value="ABERTO">ABERTO</option>
+        <option value="EM_ATENDIMENTO">EM_ATENDIMENTO</option>
+        <option value="RESOLVIDO">RESOLVIDO</option>
+        <option value="FALSO_POSITIVO">FALSO_POSITIVO</option>
+      </select>
+      <span class="info" id="info-resultados">—</span>
+    </div>
+
+    <section class="painel-alertas" aria-label="Alertas das últimas 24 horas">
+      <h2>🔔 Alertas ativos <span id="contador-alertas" style="font-weight:400;color:var(--color-text-muted);font-size:0.9rem"></span></h2>
+      <div class="lista-alertas" id="lista-alertas">
+        <p class="vazio">Nenhum alerta registrado ainda.</p>
+      </div>
+    </section>
+
+    <section class="grade-pacientes" id="grade-pacientes" aria-label="Pacientes monitorados"></section>
+  </main>
+
+  <!-- Modal reutilizado -->
+  <div class="modal-overlay" id="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
+    <div class="modal">
+      <div class="modal-cabecalho">
+        <h2 id="modal-titulo">Detalhes</h2>
+        <button type="button" class="btn-fechar" id="btn-fechar-modal" aria-label="Fechar">×</button>
+      </div>
+      <div id="modal-corpo"></div>
+    </div>
+  </div>
+
+  <footer class="rodape">
+    <p>MonitorCare — Grupo 4 · Curso de Enfermagem</p>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script type="module" src="js/app.js"></script>
+
+  <script type="module">
+    import { exigirPerfil } from "./js/auth.js";
+    import {
+      listarPacientes, obterPacienteResumo, listarDispositivos, listarPlanosCuidado,
+      listarTeleconsultas, listarAlertas, atualizarStatusAlerta,
+      salvarIntervencao, listarIntervencoes, registrarAuditoria, obterUsuario,
+      atualizarPlanoCuidado, criarPlanoCuidado, salvarNotificacao, obterPaciente
+    } from "./js/mockdb.js";
+    import { VitalSimulator } from "./js/simulator.js";
+    import { criarMiniGrafico, criarGraficoDetalhe, atualizarGrafico } from "./js/charts.js";
+    import { verificarSinais, ROTULO_SEVERIDADE } from "./js/alerts.js";
+    import { METADADOS_SINAIS } from "./js/mockdb.js";
+    import { formatarHora, formatarDataHora, tempoDecorrido, ROTULO_STATUS, gerarId } from "./js/utils.js";
+    import { confirmar, alertar, toast } from "./js/ui.js";
+
+    const sessao = exigirPerfil(["ENFERMEIRO", "MEDICO", "ADMIN"]);
+    if (!sessao) throw new Error("Acesso negado");
+
+    registrarAuditoria({ usuario_id: sessao.usuario_id, acao: "ACESSAR_PAINEL_ENFERMEIRO", tabela_afetada: "paciente" });
+
+    const simuladores = {};
+    const cardsRefs = {};
+    let filtroAtual = "todos";
+    let modalGraficos = {};
+    let modalCallbackUnsubscribe = null;
+    let pausadoGlobal = false;
+
+    // Atualiza saudação para o usuário logado
+    const ICONE = { ENFERMEIRO: "👩‍⚕️", MEDICO: "👨‍⚕️", ADMIN: "🛡️" };
+    document.getElementById("saudacao-h1").textContent =
+      `${ICONE[sessao.perfil] || "👋"} Olá, ${sessao.nome}`;
+
+    const usuarioLog = obterUsuario(sessao.usuario_id);
+    const credencial = usuarioLog?.coren || usuarioLog?.crm || sessao.perfil;
+
+    // Permissão fina (RBAC): enfermeiro/médico veem só os pacientes pelos quais
+    // são clinicamente responsáveis; admin vê todos.
+    const todosPacientes = listarPacientes();
+    const pacientesData =
+      sessao.perfil === "ENFERMEIRO" ? todosPacientes.filter(p => p.enfermeiro_responsavel_id === sessao.usuario_id) :
+      sessao.perfil === "MEDICO"     ? todosPacientes.filter(p => p.medico_responsavel_id    === sessao.usuario_id) :
+      todosPacientes;
+
+    document.getElementById("contador-pacientes").textContent =
+      `${credencial} · ${pacientesData.length} paciente(s) sob seu cuidado` +
+      (pacientesData.length !== todosPacientes.length ? ` (${todosPacientes.length} no total)` : "");
+    document.getElementById("kpi-pac").textContent = pacientesData.length;
+
+    // ---------- Cria cards + simuladores ----------
+    // 1ª passada: cria TODOS os cards primeiro (sem ligar simulação ainda).
+    // Isso evita que o tick imediato do primeiro paciente dispare lógica
+    // sobre pacientes cujos cards/simuladores ainda não existem.
+    const grade = document.getElementById("grade-pacientes");
+    pacientesData.forEach(paciente => {
+      try {
+        const resumo = obterPacienteResumo(paciente.id);
+        const card = criarCardPaciente(paciente, resumo);
+        grade.appendChild(card);
+        cardsRefs[paciente.id] = card;
+        simuladores[paciente.id] = new VitalSimulator(paciente);
+      } catch (e) {
+        console.error("[MonitorCare] Falha ao criar card de", paciente.id, e);
+      }
+    });
+
+    // 2ª passada: liga callbacks e inicia a simulação de cada paciente.
+    pacientesData.forEach(paciente => {
+      try {
+        const sim = simuladores[paciente.id];
+        if (!sim) return;
+        sim.onUpdate(() => {
+          try {
+            atualizarCardPaciente(paciente.id);
+            verificarSinais(sim);
+            atualizarPainelAlertas();
+          } catch (e) {
+            console.error("[MonitorCare] Erro no tick de", paciente.id, e);
+          }
+        });
+        sim.iniciar(3000);
+      } catch (e) {
+        console.error("[MonitorCare] Falha ao iniciar simulador de", paciente.id, e);
+      }
+    });
+
+    // Aplica filtro inicial (todos visíveis) depois de tudo pronto.
+    try { aplicarFiltro(); } catch (_) {}
+
+    // ---------- Pausar tudo ----------
+    document.getElementById("btn-pausar-todos").addEventListener("click", (e) => {
+      pausadoGlobal = !pausadoGlobal;
+      Object.values(simuladores).forEach(s => pausadoGlobal ? s.pausar() : s.retomar());
+      e.target.textContent = pausadoGlobal ? "▶ Retomar tudo" : "⏸ Pausar tudo";
+      e.target.setAttribute("aria-pressed", String(pausadoGlobal));
+    });
+
+    // ---------- Filtros ----------
+    document.querySelectorAll(".filtros button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".filtros button").forEach(b => {
+          b.classList.remove("ativo");
+          b.setAttribute("aria-selected", "false");
+        });
+        btn.classList.add("ativo");
+        btn.setAttribute("aria-selected", "true");
+        filtroAtual = btn.dataset.filtro;
+        aplicarFiltro();
+      });
+    });
+
+    function aplicarFiltro() {
+      const busca = (document.getElementById("busca-paciente")?.value || "").trim().toLowerCase();
+      pacientesData.forEach(p => {
+        const sim = simuladores[p.id];
+        if (!sim) return;                     // simulador ainda não criado (1º tick em paralelo)
+        const card = cardsRefs[p.id];
+        if (!card) return;
+        const resumo = obterPacienteResumo(p.id);
+        const statusAtual = sim.getStatusGeral();
+        const alertasAbertos = listarAlertas({ pacienteId: p.id })
+          .filter(a => a.status === "ABERTO" || a.status === "EM_ATENDIMENTO");
+        const emAlerta = statusAtual !== "normal" || alertasAbertos.length > 0;
+        let visivel = true;
+        if (filtroAtual === "alerta") visivel = emAlerta;
+        if (filtroAtual === "estavel") visivel = !emAlerta;
+        if (busca) {
+          const texto = (resumo.nome + " " + p.comorbidades.join(" ")).toLowerCase();
+          if (!texto.includes(busca)) visivel = false;
+        }
+        card.style.display = visivel ? "" : "none";
+
+        // Mostra contador de alertas pendentes no card
+        const tagPend = card.querySelector("[data-pendentes]");
+        if (tagPend) {
+          if (alertasAbertos.length) {
+            tagPend.style.display = "";
+            tagPend.textContent = `${alertasAbertos.length} pendente(s)`;
+          } else {
+            tagPend.style.display = "none";
+          }
+        }
+      });
+    }
+
+    // ---------- Painel de alertas (com filtros) ----------
+    const inputBusca       = document.getElementById("busca-paciente");
+    const filtroSeveridade = document.getElementById("filtro-severidade");
+    const filtroStatus     = document.getElementById("filtro-status");
+    const infoResultados   = document.getElementById("info-resultados");
+
+    [inputBusca, filtroSeveridade, filtroStatus].forEach(el =>
+      el.addEventListener("input", () => { atualizarPainelAlertas(); aplicarFiltro(); })
+    );
+
+    function atualizarPainelAlertas() {
+      const desde = Date.now() - 24 * 60 * 60 * 1000;
+      let alertas = listarAlertas({ desde });
+      const sev = filtroSeveridade.value;
+      const st  = filtroStatus.value;
+      const busca = (inputBusca.value || "").trim().toLowerCase();
+
+      const alertas24 = alertas.slice();
+      if (sev)  alertas = alertas.filter(a => a.severidade === sev);
+      if (st)   alertas = alertas.filter(a => a.status === st);
+      if (busca) alertas = alertas.filter(a => a.paciente_nome.toLowerCase().includes(busca));
+
+      // KPIs (sobre os 24h completos, não filtrados)
+      document.getElementById("contador-alertas").textContent =
+        alertas24.length ? `(${alertas24.length} nas últimas 24h)` : "";
+      document.getElementById("kpi-criticos").textContent = alertas24.filter(a => a.severidade === "CRITICA").length;
+      document.getElementById("kpi-altos").textContent    = alertas24.filter(a => a.severidade === "ALTA").length;
+      document.getElementById("kpi-atend").textContent    = alertas24.filter(a => a.status === "EM_ATENDIMENTO").length;
+
+      infoResultados.textContent = `${alertas.length} de ${alertas24.length} alertas exibidos`;
+
+      const lista = document.getElementById("lista-alertas");
+      if (!alertas.length) {
+        lista.innerHTML = '<p class="vazio">Nenhum alerta corresponde aos filtros.</p>';
+        return;
+      }
+      lista.innerHTML = "";
+      alertas.slice(0, 20).forEach(a => {
+        const grave = a.severidade === "CRITICA" || a.severidade === "ALTA";
+        const linha = document.createElement("div");
+        linha.className = "alerta-linha " + (grave ? "critico" : "");
+        linha.innerHTML = `
+          <span class="status-bolinha ${grave ? "critico" : "atencao"}"></span>
+          <div style="flex:1;min-width:0">
+            <div>
+              <span class="badge severidade-${a.severidade}">${ROTULO_SEVERIDADE[a.severidade]}</span>
+              <strong>${a.paciente_nome}</strong> — ${a.mensagem}
+            </div>
+            <div style="font-size:0.75rem;color:var(--color-text-muted)">
+              Faixa esperada: ${a.faixa_esperada || "—"}
+              ${a.acao_recomendada ? ` · Conduta: ${a.acao_recomendada}` : ""}
+              · Status: <strong>${a.status}</strong>
+              ${a.observacoes ? ` · Obs.: ${a.observacoes}` : ""}
+            </div>
+          </div>
+          <span class="quando">${tempoDecorrido(a.criado_em)}</span>
+          <div style="display:flex;gap:0.25rem;flex-wrap:wrap">
+            ${a.status === "ABERTO"
+              ? `<button type="button" class="btn btn-secundario btn-min" data-acao="atender" data-id="${a.id}">Atender</button>` : ""}
+            ${a.status !== "RESOLVIDO" && a.status !== "FALSO_POSITIVO"
+              ? `<button type="button" class="btn btn-primario btn-min" data-acao="resolver" data-id="${a.id}">✓ Resolver</button>` : ""}
+            ${a.status !== "FALSO_POSITIVO" && a.status !== "RESOLVIDO"
+              ? `<button type="button" class="btn btn-secundario btn-min" data-acao="falso" data-id="${a.id}">✕ Falso</button>` : ""}
+          </div>
+        `;
+        lista.appendChild(linha);
+      });
+
+      lista.querySelectorAll('[data-acao="atender"]').forEach(b => {
+        b.addEventListener("click", async () => {
+          const obs = await promptInline("Observação clínica (opcional):");
+          if (obs === null) return;
+          atualizarStatusAlerta(b.dataset.id, "EM_ATENDIMENTO", obs, sessao.usuario_id);
+          toast({ titulo: "Alerta em atendimento", tipo: "info" });
+          atualizarPainelAlertas();
+        });
+      });
+      lista.querySelectorAll('[data-acao="resolver"]').forEach(b => {
+        b.addEventListener("click", async () => {
+          const obs = await promptInline("Como o alerta foi resolvido?");
+          if (obs === null) return;
+          atualizarStatusAlerta(b.dataset.id, "RESOLVIDO", obs, sessao.usuario_id);
+          toast({ titulo: "Alerta resolvido", tipo: "sucesso" });
+          atualizarPainelAlertas();
+        });
+      });
+      lista.querySelectorAll('[data-acao="falso"]').forEach(b => {
+        b.addEventListener("click", async () => {
+          const ok = await confirmar({
+            titulo: "Marcar como falso positivo",
+            mensagem: "Confirma que este alerta foi um falso positivo? Ele ficará registrado para fins de auditoria.",
+            confirmar: "Sim, falso positivo"
+          });
+          if (!ok) return;
+          atualizarStatusAlerta(b.dataset.id, "FALSO_POSITIVO", "Marcado como falso positivo", sessao.usuario_id);
+          toast({ titulo: "Alerta marcado como falso positivo", tipo: "info" });
+          atualizarPainelAlertas();
+        });
+      });
+    }
+
+    /** Modal inline simples para pedir um texto (substitui window.prompt). */
+    async function promptInline(mensagem) {
+      return new Promise(resolve => {
+        const ov = document.createElement("div");
+        ov.className = "modal-overlay aberto";
+        ov.innerHTML = `
+          <div class="modal" style="max-width:480px">
+            <div class="modal-cabecalho">
+              <h3>${mensagem}</h3>
+              <button type="button" class="btn-fechar" data-fechar aria-label="Fechar">×</button>
+            </div>
+            <div class="campo-form">
+              <textarea id="prompt-txt" placeholder="Digite aqui (opcional)…"></textarea>
+            </div>
+            <div class="confirm-acoes">
+              <button type="button" class="btn btn-secundario" data-cancelar>Cancelar</button>
+              <button type="button" class="btn btn-primario" data-confirmar>Salvar</button>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(ov);
+        const close = (resposta) => { ov.remove(); resolve(resposta); };
+        ov.querySelector("[data-confirmar]").addEventListener("click", () => close(ov.querySelector("#prompt-txt").value || ""));
+        ov.querySelector("[data-cancelar]").addEventListener("click", () => close(null));
+        ov.querySelector("[data-fechar]").addEventListener("click", () => close(null));
+        ov.addEventListener("click", e => { if (e.target === ov) close(null); });
+        ov.querySelector("#prompt-txt").focus();
+      });
+    }
+
+    atualizarPainelAlertas();
+    setInterval(atualizarPainelAlertas, 10000);
+
+    // ---------- Construção do card ----------
+    function criarCardPaciente(paciente, resumo) {
+      const dispositivos = listarDispositivos(paciente.id);
+      const plano = listarPlanosCuidado(paciente.id)[0];
+      const proxTele = listarTeleconsultas(paciente.id)
+        .filter(t => t.status === "AGENDADA")
+        .sort((a, b) => new Date(a.data_hora) - new Date(b.data_hora))[0];
+
+      const card = document.createElement("article");
+      card.className = "card-paciente";
+      card.dataset.pacienteId = paciente.id;
+      card.innerHTML = `
+        <div class="topo">
+          <img src="${paciente.foto}" alt="Foto de ${resumo.nome}" />
+          <div class="info">
+            <div class="titulo-linha">
+              <h3>${resumo.nome}</h3>
+              <div class="tags-paciente">
+                <span class="tag-status normal" data-status-geral>
+                  <span class="status-bolinha normal"></span>
+                  <span data-rotulo-geral>Estável</span>
+                </span>
+                <span class="badge severidade-ALTA" data-pendentes style="display:none"></span>
+              </div>
+            </div>
+            <div class="meta-paciente">
+              ${resumo.idade} anos · <span class="badge">${paciente.perfil_clinico}</span>
+            </div>
+            <div class="condicao">${paciente.comorbidades.join(" + ")}</div>
+          </div>
+        </div>
+
+        <div class="mini-sinais">
+          <div class="mini-sinal" data-sinal="fc"><div class="rotulo">❤️ FC (bpm)</div><div class="valor"><span class="status-bolinha normal"></span><span data-valor>—</span></div></div>
+          <div class="mini-sinal" data-sinal="spo2"><div class="rotulo">🩸 SpO₂ (%)</div><div class="valor"><span class="status-bolinha normal"></span><span data-valor>—</span></div></div>
+          <div class="mini-sinal" data-sinal="pressao"><div class="rotulo">💪 PA (mmHg)</div><div class="valor"><span class="status-bolinha normal"></span><span data-valor>—</span></div></div>
+          <div class="mini-sinal" data-sinal="glicemia"><div class="rotulo">💊 Gli (mg/dL)</div><div class="valor"><span class="status-bolinha normal"></span><span data-valor>—</span></div></div>
+        </div>
+
+        <div style="font-size:0.8rem;color:var(--color-text-muted)">
+          📟 ${dispositivos.length} dispositivo(s): ${dispositivos.map(d => d.tipo.toLowerCase()).join(", ") || "—"}
+          ${plano ? `<br/>🩺 ${plano.diagnostico_enfermagem.substring(0, 80)}${plano.diagnostico_enfermagem.length > 80 ? "…" : ""}` : ""}
+          ${proxTele ? `<br/>📞 Próx. teleconsulta: ${formatarDataHora(new Date(proxTele.data_hora).getTime())}` : ""}
+        </div>
+
+        <div class="acoes-paciente">
+          <button type="button" class="btn btn-primario" data-acao="ver">Ver Detalhes</button>
+          <button type="button" class="btn btn-secundario" data-acao="intervir">📝 Intervenção</button>
+        </div>
+      `;
+      card.querySelector('[data-acao="ver"]').addEventListener("click", () => abrirDetalhes(paciente, resumo));
+      card.querySelector('[data-acao="intervir"]').addEventListener("click", () => abrirIntervencao(paciente, resumo));
+      return card;
+    }
+
+    function atualizarCardPaciente(id) {
+      const sim = simuladores[id];
+      const card = cardsRefs[id];
+      if (!sim || !card) return;
+      const statusGeral = sim.getStatusGeral();
+
+      const tag = card.querySelector("[data-status-geral]");
+      tag.className = "tag-status " + statusGeral;
+      tag.querySelector(".status-bolinha").className = "status-bolinha " + statusGeral;
+      card.querySelector("[data-rotulo-geral]").textContent =
+        statusGeral === "normal" ? "Estável" : ROTULO_STATUS[statusGeral];
+
+      atualizarMini(card, "fc", sim.valores.fc, sim.getStatus("fc"));
+      atualizarMini(card, "spo2", sim.valores.spo2, sim.getStatus("spo2"));
+      atualizarMini(card, "pressao", `${sim.valores.sistolica}/${sim.valores.diastolica}`, sim.getStatusPressao());
+      atualizarMini(card, "glicemia", sim.valores.glicemia, sim.getStatus("glicemia"));
+      aplicarFiltro();
+    }
+    function atualizarMini(card, tipo, valor, status) {
+      const el = card.querySelector(`[data-sinal="${tipo}"]`);
+      if (!el) return;
+      el.querySelector(".status-bolinha").className = "status-bolinha " + status;
+      el.querySelector("[data-valor]").textContent = valor;
+    }
+
+    // ---------- Modal ----------
+    const overlay = document.getElementById("modal-overlay");
+    const corpo = document.getElementById("modal-corpo");
+    document.getElementById("btn-fechar-modal").addEventListener("click", fecharModal);
+    overlay.addEventListener("click", (e) => { if (e.target === overlay) fecharModal(); });
+
+    function fecharModal() {
+      overlay.classList.remove("aberto");
+      if (modalCallbackUnsubscribe) modalCallbackUnsubscribe();
+      modalCallbackUnsubscribe = null;
+      Object.values(modalGraficos).forEach(g => g && g.destroy && g.destroy());
+      modalGraficos = {};
+      corpo.innerHTML = "";
+    }
+
+    function abrirDetalhes(paciente, resumo) {
+      registrarAuditoria({ usuario_id: sessao.usuario_id, acao: "VISUALIZAR_PACIENTE", tabela_afetada: "paciente", registro_id: paciente.id });
+      document.getElementById("modal-titulo").textContent = `Detalhes — ${resumo.nome}`;
+      const sim = simuladores[paciente.id];
+      const dispositivos = listarDispositivos(paciente.id);
+      const plano = listarPlanosCuidado(paciente.id)[0];
+      const teles = listarTeleconsultas(paciente.id);
+
+      corpo.innerHTML = `
+        <p class="meta" style="color:var(--color-text-muted);margin-bottom:0.5rem">
+          ${resumo.idade} anos · ${paciente.comorbidades.join(" + ")} · Cartão SUS ${paciente.cartao_sus}<br/>
+          Equipe: <strong>${resumo.enfermeiro}</strong> (enfermeira) · <strong>${resumo.medico}</strong> (médico)
+        </p>
+
+        <div class="graficos-detalhe">
+          <div class="grafico-card"><h4>❤️ FC (bpm)</h4><canvas id="g-fc"></canvas></div>
+          <div class="grafico-card"><h4>🩸 SpO₂ (%)</h4><canvas id="g-spo2"></canvas></div>
+          <div class="grafico-card"><h4>💪 PA sistólica</h4><canvas id="g-pa"></canvas></div>
+          <div class="grafico-card"><h4>💊 Glicemia</h4><canvas id="g-gli"></canvas></div>
+        </div>
+
+        <h3 style="margin-top:1rem">📟 Dispositivos pareados</h3>
+        <table class="tabela-mc">
+          <thead><tr><th>Tipo</th><th>Modelo</th><th>Bateria</th><th>Última conexão</th></tr></thead>
+          <tbody>
+            ${dispositivos.map(d => `
+              <tr>
+                <td><strong>${d.tipo}</strong></td>
+                <td>${d.fabricante} ${d.modelo}</td>
+                <td>${d.bateria}% <div class="barra-bateria ${d.bateria < 25 ? 'baixa' : d.bateria < 60 ? 'media' : ''}"><span style="width:${d.bateria}%"></span></div></td>
+                <td>${tempoDecorrido(d.ultima_conexao)}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+
+        <h3 style="margin-top:1rem;display:flex;align-items:center;justify-content:space-between">
+          🩺 Plano de cuidado ${plano ? "ativo" : ""}
+          <button type="button" class="btn btn-secundario btn-min" data-acao-plano="${plano ? "editar" : "criar"}" data-paciente="${paciente.id}" ${plano ? `data-plano="${plano.id}"` : ""}>
+            ${plano ? "✏️ Editar" : "➕ Criar plano"}
+          </button>
+        </h3>
+        ${plano ? `
+          <div class="card" style="padding:0.85rem 1rem;background:var(--color-bg);box-shadow:none">
+            <p style="margin:0 0 0.35rem"><strong>Diagnóstico:</strong> ${plano.diagnostico_enfermagem}</p>
+            <p style="margin:0 0 0.35rem"><strong>Objetivos:</strong> ${plano.objetivos}</p>
+            <p style="margin:0 0 0.35rem"><strong>Intervenções programadas:</strong></p>
+            <ul class="lista-beneficios">${plano.intervencoes.map(i => `<li>${i}</li>`).join("")}</ul>
+            <small style="color:var(--color-text-muted)">Início: ${plano.data_inicio}${plano.data_fim ? ` · Fim previsto: ${plano.data_fim}` : ""} · Status: ${plano.status}</small>
+          </div>
+        ` : '<p class="vazio">Sem plano de cuidado ativo. Crie um para começar a registrar as intervenções programadas.</p>'}
+
+        ${teles.length ? `
+          <h3 style="margin-top:1rem">📞 Teleconsultas</h3>
+          <table class="tabela-mc">
+            <thead><tr><th>Quando</th><th>Profissional</th><th>Status</th><th>Sala</th></tr></thead>
+            <tbody>
+              ${teles.map(t => `
+                <tr>
+                  <td>${formatarDataHora(new Date(t.data_hora).getTime())}</td>
+                  <td>${obterUsuario(t.profissional_id)?.nome || ""}</td>
+                  <td><span class="badge">${t.status}</span></td>
+                  <td><a href="${t.sala_virtual}" target="_blank" rel="noopener">Acessar</a></td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        ` : ""}
+
+        <h3 style="margin-top:1rem">📝 Intervenções anteriores</h3>
+        <div class="lista-intervencoes" id="lista-int-modal"></div>
+      `;
+      overlay.classList.add("aberto");
+
+      modalGraficos.fc  = criarGraficoDetalhe(document.getElementById("g-fc"),  METADADOS_SINAIS.fc.cor,       "FC");
+      modalGraficos.spo2= criarGraficoDetalhe(document.getElementById("g-spo2"),METADADOS_SINAIS.spo2.cor,     "SpO₂");
+      modalGraficos.pa  = criarGraficoDetalhe(document.getElementById("g-pa"),  METADADOS_SINAIS.pressao.cor,  "Sistólica");
+      modalGraficos.gli = criarGraficoDetalhe(document.getElementById("g-gli"), METADADOS_SINAIS.glicemia.cor, "Glicemia");
+
+      const refresh = () => {
+        atualizarGrafico(modalGraficos.fc,   sim.historico.fc);
+        atualizarGrafico(modalGraficos.spo2, sim.historico.spo2);
+        atualizarGrafico(modalGraficos.pa,   sim.historico.sistolica);
+        atualizarGrafico(modalGraficos.gli,  sim.historico.glicemia);
+      };
+      refresh();
+      sim.callbacks.push(refresh);
+      modalCallbackUnsubscribe = () => {
+        const idx = sim.callbacks.indexOf(refresh);
+        if (idx !== -1) sim.callbacks.splice(idx, 1);
+      };
+      renderIntervencoes(paciente.id, "lista-int-modal");
+
+      // Botão de criar/editar plano de cuidado dentro do modal de detalhes
+      corpo.querySelectorAll("[data-acao-plano]").forEach(btn => {
+        btn.addEventListener("click", () => abrirModalPlano(btn.dataset.paciente, btn.dataset.plano || null));
+      });
+    }
+
+    /**
+     * Modal para criar ou editar um plano de cuidado.
+     */
+    function abrirModalPlano(pacienteId, planoId) {
+      const plano = planoId ? listarPlanosCuidado(pacienteId).find(p => p.id === planoId) : null;
+      const ov = document.createElement("div");
+      ov.className = "modal-overlay aberto";
+      ov.innerHTML = `
+        <div class="modal" style="max-width:600px">
+          <div class="modal-cabecalho">
+            <h2>🩺 ${plano ? "Editar" : "Criar"} plano de cuidado</h2>
+            <button type="button" class="btn-fechar" data-fechar aria-label="Fechar">×</button>
+          </div>
+          <div class="campo-form">
+            <label for="pl-diag">Diagnóstico de enfermagem</label>
+            <input type="text" id="pl-diag" value="${plano?.diagnostico_enfermagem || ""}" placeholder="Ex.: Risco de glicemia instável relacionado a DM2" />
+          </div>
+          <div class="campo-form">
+            <label for="pl-obj">Objetivos</label>
+            <textarea id="pl-obj" placeholder="Metas mensuráveis…">${plano?.objetivos || ""}</textarea>
+          </div>
+          <div class="campo-form">
+            <label for="pl-int">Intervenções programadas (uma por linha)</label>
+            <textarea id="pl-int" placeholder="Aferir glicemia 2x/dia&#10;Reforçar dieta hipossódica">${(plano?.intervencoes || []).join("\n")}</textarea>
+          </div>
+          <div class="confirm-acoes">
+            <button type="button" class="btn btn-secundario" data-cancelar>Cancelar</button>
+            <button type="button" class="btn btn-primario" data-salvar>${plano ? "Salvar alterações" : "Criar plano"}</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(ov);
+      const close = () => ov.remove();
+      ov.querySelector("[data-fechar]").addEventListener("click", close);
+      ov.querySelector("[data-cancelar]").addEventListener("click", close);
+      ov.querySelector("[data-salvar]").addEventListener("click", async () => {
+        const diag = ov.querySelector("#pl-diag").value.trim();
+        const obj = ov.querySelector("#pl-obj").value.trim();
+        const intvs = ov.querySelector("#pl-int").value.split("\n").map(s => s.trim()).filter(Boolean);
+        if (!diag || !obj || !intvs.length) {
+          await alertar({ titulo: "Campos obrigatórios", mensagem: "Preencha diagnóstico, objetivos e pelo menos uma intervenção." });
+          return;
+        }
+        if (plano) {
+          atualizarPlanoCuidado(plano.id, {
+            diagnostico_enfermagem: diag,
+            objetivos: obj,
+            intervencoes: intvs
+          }, sessao.usuario_id);
+          toast({ titulo: "Plano de cuidado atualizado", tipo: "sucesso" });
+        } else {
+          criarPlanoCuidado({
+            paciente_id: pacienteId,
+            enfermeiro_id: sessao.usuario_id,
+            diagnostico_enfermagem: diag,
+            objetivos: obj,
+            intervencoes: intvs
+          });
+          toast({ titulo: "Plano de cuidado criado", tipo: "sucesso" });
+        }
+        close();
+        // Reabre o modal de detalhes com dados atualizados.
+        const p = obterPaciente(pacienteId);
+        const r = obterPacienteResumo(pacienteId);
+        // Fecha modal antigo + reabre
+        fecharModal();
+        abrirDetalhes(p, r);
+      });
+    }
+
+    function abrirIntervencao(paciente, resumo) {
+      document.getElementById("modal-titulo").textContent = `Registrar intervenção — ${resumo.nome}`;
+      corpo.innerHTML = `
+        <p class="meta" style="color:var(--color-text-muted);margin-bottom:0.5rem">
+          Anote a conduta clínica realizada (contato, orientação medicamentosa, acionamento da equipe).
+        </p>
+        <div class="campo-form">
+          <label for="texto-int">Anotação clínica</label>
+          <textarea id="texto-int" placeholder="Ex.: Contato telefônico realizado, paciente orientado a..."></textarea>
+        </div>
+        <div style="display:flex;gap:0.5rem">
+          <button type="button" class="btn btn-primario" id="btn-salvar-int">Salvar</button>
+          <button type="button" class="btn btn-secundario" id="btn-cancelar-int">Cancelar</button>
+        </div>
+        <h3 style="margin-top:1.25rem">Intervenções anteriores</h3>
+        <div class="lista-intervencoes" id="lista-int-modal"></div>
+      `;
+      overlay.classList.add("aberto");
+      renderIntervencoes(paciente.id, "lista-int-modal");
+      document.getElementById("btn-cancelar-int").addEventListener("click", fecharModal);
+      document.getElementById("btn-salvar-int").addEventListener("click", async () => {
+        const txt = document.getElementById("texto-int").value.trim();
+        if (!txt) { await alertar({ titulo: "Texto obrigatório", mensagem: "Escreva uma anotação antes de salvar." }); return; }
+        salvarIntervencao(paciente.id, txt, sessao.usuario_id);
+
+        // Notifica o próprio paciente (canal PUSH no app dele).
+        if (paciente.usuario_id) {
+          salvarNotificacao({
+            id: gerarId(),
+            alerta_id: null,
+            destinatario_id: paciente.usuario_id,
+            canal: "PUSH",
+            conteudo: `Sua equipe de enfermagem registrou uma orientação: "${txt.substring(0, 100)}${txt.length > 100 ? "…" : ""}"`,
+            status: "ENVIADO",
+            enviado_em: Date.now(),
+            criado_em: Date.now()
+          });
+        }
+
+        document.getElementById("texto-int").value = "";
+        renderIntervencoes(paciente.id, "lista-int-modal");
+        toast({ titulo: "Intervenção registrada", descricao: "Paciente notificado.", tipo: "sucesso" });
+      });
+    }
+
+    function renderIntervencoes(pacienteId, containerId) {
+      const cont = document.getElementById(containerId);
+      const lista = listarIntervencoes(pacienteId);
+      if (!lista.length) {
+        cont.innerHTML = '<p class="vazio">Nenhuma intervenção registrada ainda.</p>';
+        return;
+      }
+      cont.innerHTML = "";
+      lista.forEach(i => {
+        const el = document.createElement("div");
+        el.className = "intervencao";
+        const autor = obterUsuario(i.autor_id);
+        el.innerHTML = `
+          <div>${i.texto.replace(/</g, "&lt;")}</div>
+          <div class="quando">${formatarDataHora(i.timestamp)} · ${tempoDecorrido(i.timestamp)} · ${autor?.nome || ""}</div>
+        `;
+        cont.appendChild(el);
+      });
+    }
+
+    // Painel avançado (Ctrl+Shift+S)
+    window.MonitorCarePainel.callbacks.forcar = (tipo, val) => {
+      if (pacientesData.length) simuladores[pacientesData[0].id]?.forcarValor(tipo, val);
+    };
+    window.MonitorCarePainel.callbacks.acelerar = (intervalo) => Object.values(simuladores).forEach(s => s.iniciar(intervalo));
+    window.MonitorCarePainel.callbacks.limpar = () => Object.values(simuladores).forEach(s => s.limparHistorico());
+    window.MonitorCarePainel.callbacks.reset = () => atualizarPainelAlertas();
+  </script>
+</body>
+</html>

@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Painel Admin — MonitorCare</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/dashboard.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
+</head>
+<body>
+  <header class="cabecalho" role="banner">
+    <div class="cabecalho-inner">
+      <a href="index.html" class="logo">🩺 <span>MonitorCare</span></a>
+      <nav class="nav-principal" aria-label="Navegação principal">
+        <a href="index.html">Início</a>
+        <a href="arquitetura.html">Arquitetura</a>
+        <a href="banco.html">Banco</a>
+        <a href="fluxograma.html">Fluxo</a>
+        <a href="sobre.html">Sobre</a>
+      </nav>
+      <span data-slot-usuario></span>
+    </div>
+  </header>
+
+  <main class="conteudo">
+    <section class="barra-enfermeiro">
+      <div class="saudacao">
+        <h1>🛡️ Painel do Administrador</h1>
+        <p class="contador">Gestão de usuários, dispositivos IoT e auditoria LGPD</p>
+      </div>
+      <button type="button" class="btn btn-alerta" id="btn-reset">🗑 Resetar storage local</button>
+    </section>
+
+    <section class="grade-kpi">
+      <div class="kpi"><div class="rotulo">Usuários ativos</div><div class="numero" id="kpi-usuarios">—</div></div>
+      <div class="kpi"><div class="rotulo">Dispositivos ATIVOS</div><div class="numero" id="kpi-disp-ativos">—</div></div>
+      <div class="kpi warn"><div class="rotulo">Bateria baixa (&lt; 40 %)</div><div class="numero" id="kpi-bateria-baixa">—</div></div>
+      <div class="kpi"><div class="rotulo">Eventos LGPD</div><div class="numero" id="kpi-aud">—</div></div>
+    </section>
+
+    <section class="card">
+      <div class="tabs" role="tablist">
+        <button type="button" class="ativo" data-tab="usuarios"     role="tab">👥 Usuários</button>
+        <button type="button"               data-tab="dispositivos" role="tab">📟 Dispositivos</button>
+        <button type="button"               data-tab="auditoria"    role="tab">📋 Auditoria LGPD</button>
+        <button type="button"               data-tab="notificacoes" role="tab">📩 Notificações</button>
+      </div>
+
+      <!-- Usuários -->
+      <div class="tab-painel ativo" data-painel="usuarios">
+        <div class="barra-busca">
+          <input type="search" id="busca-usuarios" placeholder="🔎 Buscar por nome, e-mail ou CPF" />
+          <select id="filtro-perfil">
+            <option value="">Perfil: todos</option>
+            <option value="PACIENTE">PACIENTE</option>
+            <option value="ENFERMEIRO">ENFERMEIRO</option>
+            <option value="MEDICO">MEDICO</option>
+            <option value="ADMIN">ADMIN</option>
+          </select>
+          <span class="info" id="info-usuarios">—</span>
+        </div>
+        <table class="tabela-mc">
+          <thead>
+            <tr><th>Nome</th><th>Perfil</th><th>CPF</th><th>E-mail</th><th>Telefone</th><th>Status</th><th>Ações</th></tr>
+          </thead>
+          <tbody id="tabela-usuarios"></tbody>
+        </table>
+      </div>
+
+      <!-- Dispositivos -->
+      <div class="tab-painel" data-painel="dispositivos">
+        <div class="barra-busca">
+          <input type="search" id="busca-dispositivos" placeholder="🔎 Buscar por tipo, paciente, fabricante ou nº de série" />
+          <select id="filtro-tipo-dispositivo">
+            <option value="">Tipo: todos</option>
+            <option value="SMARTWATCH">SMARTWATCH</option>
+            <option value="OXIMETRO">OXIMETRO</option>
+            <option value="TENSIOMETRO">TENSIOMETRO</option>
+            <option value="GLICOSIMETRO">GLICOSIMETRO</option>
+          </select>
+          <span class="info" id="info-dispositivos">—</span>
+        </div>
+        <table class="tabela-mc">
+          <thead>
+            <tr>
+              <th>Tipo</th><th>Paciente</th><th>Fabricante / Modelo</th>
+              <th>Nº Série</th><th>Bateria</th><th>Status</th><th>Última conexão</th><th>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="tabela-dispositivos"></tbody>
+        </table>
+      </div>
+
+      <!-- Auditoria -->
+      <div class="tab-painel" data-painel="auditoria">
+        <p style="color:var(--color-text-muted);font-size:0.9rem">
+          Conforme LGPD (Lei 13.709/2018), todas as ações sensíveis ficam
+          registradas com identificação do usuário, IP e timestamp.
+        </p>
+        <div class="barra-busca">
+          <input type="search" id="busca-aud" placeholder="🔎 Buscar por ação, usuário ou tabela" />
+          <select id="filtro-aud-acao">
+            <option value="">Ação: todas</option>
+          </select>
+          <span class="info" id="info-aud">—</span>
+        </div>
+        <div class="lista-aud" id="lista-auditoria"></div>
+      </div>
+
+      <!-- Notificações -->
+      <div class="tab-painel" data-painel="notificacoes">
+        <p style="color:var(--color-text-muted);font-size:0.9rem">
+          Cada alerta dispara uma ou mais notificações pelos canais configurados
+          (PUSH / EMAIL / SMS / WhatsApp), conforme a severidade.
+        </p>
+        <div class="barra-busca">
+          <select id="filtro-notif-canal">
+            <option value="">Canal: todos</option>
+            <option value="PUSH">PUSH</option>
+            <option value="EMAIL">EMAIL</option>
+            <option value="SMS">SMS</option>
+            <option value="WHATSAPP">WhatsApp</option>
+          </select>
+          <span class="info" id="info-notifs">—</span>
+        </div>
+        <table class="tabela-mc">
+          <thead>
+            <tr><th>Quando</th><th>Canal</th><th>Destinatário</th><th>Conteúdo</th><th>Status</th></tr>
+          </thead>
+          <tbody id="tabela-notifs"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <p>MonitorCare — Grupo 4 · Curso de Enfermagem</p>
+  </footer>
+
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script type="module" src="js/app.js"></script>
+
+  <script type="module">
+    import { exigirPerfil } from "./js/auth.js";
+    import {
+      listarUsuarios, atualizarUsuario,
+      listarDispositivos, atualizarDispositivo,
+      listarPacientes, obterPacienteResumo,
+      listarAuditoria, listarNotificacoes, obterUsuario,
+      limparTudo, registrarAuditoria
+    } from "./js/mockdb.js";
+    import { formatarDataHora, tempoDecorrido } from "./js/utils.js";
+    import { confirmar, alertar, toast } from "./js/ui.js";
+
+    const sessao = exigirPerfil("ADMIN");
+    if (!sessao) throw new Error("Acesso negado");
+    registrarAuditoria({ usuario_id: sessao.usuario_id, acao: "ACESSAR_PAINEL_ADMIN", tabela_afetada: "usuario" });
+
+    // Tabs
+    document.querySelectorAll(".tabs button").forEach(b => {
+      b.addEventListener("click", () => {
+        document.querySelectorAll(".tabs button").forEach(x => x.classList.remove("ativo"));
+        document.querySelectorAll(".tab-painel").forEach(x => x.classList.remove("ativo"));
+        b.classList.add("ativo");
+        document.querySelector(`.tab-painel[data-painel="${b.dataset.tab}"]`).classList.add("ativo");
+      });
+    });
+
+    // ============================================================ KPIs
+    function renderKPIs() {
+      const us = listarUsuarios();
+      const dps = listarDispositivos();
+      document.getElementById("kpi-usuarios").textContent = us.filter(u => u.ativo).length;
+      document.getElementById("kpi-disp-ativos").textContent = dps.filter(d => d.status === "ATIVO").length;
+      document.getElementById("kpi-bateria-baixa").textContent = dps.filter(d => d.bateria < 40).length;
+      document.getElementById("kpi-aud").textContent = listarAuditoria().length;
+    }
+
+    // ============================================================ Usuários
+    const inpBuscaU = document.getElementById("busca-usuarios");
+    const filtroP = document.getElementById("filtro-perfil");
+    inpBuscaU.addEventListener("input", renderUsuarios);
+    filtroP.addEventListener("change", renderUsuarios);
+
+    function renderUsuarios() {
+      const busca = (inpBuscaU.value || "").trim().toLowerCase();
+      const perfil = filtroP.value;
+      let usuarios = listarUsuarios();
+      if (perfil) usuarios = usuarios.filter(u => u.perfil === perfil);
+      if (busca)  usuarios = usuarios.filter(u =>
+        u.nome.toLowerCase().includes(busca) ||
+        u.email.toLowerCase().includes(busca) ||
+        u.cpf.includes(busca)
+      );
+      document.getElementById("info-usuarios").textContent = `${usuarios.length} usuário(s) exibido(s)`;
+
+      const tb = document.getElementById("tabela-usuarios");
+      tb.innerHTML = "";
+      usuarios.forEach(u => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${u.nome}</strong>${u.coren ? `<br/><small>${u.coren}</small>` : ""}${u.crm ? `<br/><small>${u.crm}</small>` : ""}</td>
+          <td><span class="badge perfil-${u.perfil}">${u.perfil}</span></td>
+          <td>${u.cpf}</td>
+          <td>${u.email}</td>
+          <td>${u.telefone || "—"}</td>
+          <td>${u.ativo
+            ? '<span class="tag-status normal">Ativo</span>'
+            : '<span class="tag-status critico">Inativo</span>'}</td>
+          <td style="white-space:nowrap">
+            <button type="button" class="btn ${u.ativo ? "btn-secundario" : "btn-primario"} btn-min"
+                    data-acao="toggle" data-id="${u.id}">
+              ${u.ativo ? "Desativar" : "Reativar"}
+            </button>
+          </td>
+        `;
+        tb.appendChild(tr);
+      });
+      tb.querySelectorAll('[data-acao="toggle"]').forEach(b =>
+        b.addEventListener("click", async () => {
+          if (b.dataset.id === sessao.usuario_id) {
+            await alertar({ titulo: "Operação não permitida", mensagem: "Você não pode desativar a si mesmo." });
+            return;
+          }
+          const usuario = obterUsuario(b.dataset.id);
+          const novo = !usuario.ativo;
+          if (!novo) {
+            const ok = await confirmar({
+              titulo: "Desativar usuário",
+              mensagem: `Confirma desativar <strong>${usuario.nome}</strong>? Ele perderá o acesso ao sistema.`,
+              confirmar: "Desativar", perigoso: true
+            });
+            if (!ok) return;
+          }
+          atualizarUsuario(b.dataset.id, { ativo: novo });
+          toast({ titulo: novo ? "Usuário reativado" : "Usuário desativado", tipo: novo ? "sucesso" : "info" });
+          renderUsuarios();
+          renderKPIs();
+        })
+      );
+    }
+
+    // ============================================================ Dispositivos
+    const inpBuscaD = document.getElementById("busca-dispositivos");
+    const filtroTipoD = document.getElementById("filtro-tipo-dispositivo");
+    inpBuscaD.addEventListener("input", renderDispositivos);
+    filtroTipoD.addEventListener("change", renderDispositivos);
+
+    function renderDispositivos() {
+      const busca = (inpBuscaD.value || "").trim().toLowerCase();
+      const tipo = filtroTipoD.value;
+      let lista = listarDispositivos();
+      if (tipo)  lista = lista.filter(d => d.tipo === tipo);
+      if (busca) {
+        lista = lista.filter(d => {
+          const pac = obterPacienteResumo(d.paciente_id);
+          return [d.tipo, d.fabricante, d.modelo, d.numero_serie, pac?.nome || ""]
+            .join(" ").toLowerCase().includes(busca);
+        });
+      }
+      document.getElementById("info-dispositivos").textContent = `${lista.length} dispositivo(s) exibido(s)`;
+
+      const tb = document.getElementById("tabela-dispositivos");
+      tb.innerHTML = "";
+      lista.forEach(d => {
+        const paciente = obterPacienteResumo(d.paciente_id);
+        const cls = d.bateria < 25 ? "baixa" : d.bateria < 60 ? "media" : "";
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${d.tipo.replace("_", " ")}</strong></td>
+          <td>${paciente?.nome || d.paciente_id}</td>
+          <td>${d.fabricante}<br/><small>${d.modelo}</small></td>
+          <td><code>${d.numero_serie}</code></td>
+          <td style="min-width:140px">
+            ${d.bateria}%
+            <div class="barra-bateria ${cls}"><span style="width:${d.bateria}%"></span></div>
+          </td>
+          <td>
+            ${d.status === "ATIVO"
+              ? '<span class="tag-status normal">ATIVO</span>'
+              : d.status === "BATERIA_BAIXA"
+                ? '<span class="tag-status atencao">BATERIA BAIXA</span>'
+                : `<span class="tag-status critico">${d.status}</span>`}
+          </td>
+          <td>${tempoDecorrido(d.ultima_conexao)}</td>
+          <td style="white-space:nowrap">
+            <button type="button" class="btn btn-secundario btn-min" data-acao="editar" data-id="${d.id}">Editar</button>
+            ${d.status === "ATIVO"
+              ? `<button type="button" class="btn btn-secundario btn-min" data-acao="desativar" data-id="${d.id}">Desativar</button>`
+              : `<button type="button" class="btn btn-primario btn-min" data-acao="ativar" data-id="${d.id}">Reativar</button>`}
+          </td>
+        `;
+        tb.appendChild(tr);
+      });
+      tb.querySelectorAll('[data-acao="editar"]').forEach(b =>
+        b.addEventListener("click", () => abrirEdicaoDispositivo(b.dataset.id))
+      );
+      tb.querySelectorAll('[data-acao="desativar"]').forEach(b =>
+        b.addEventListener("click", async () => {
+          if (await confirmar({ titulo: "Desativar dispositivo", mensagem: "O dispositivo deixará de aparecer como ATIVO.", perigoso: true })) {
+            atualizarDispositivo(b.dataset.id, { status: "INATIVO" });
+            toast({ titulo: "Dispositivo desativado", tipo: "info" });
+            renderDispositivos(); renderKPIs();
+          }
+        })
+      );
+      tb.querySelectorAll('[data-acao="ativar"]').forEach(b =>
+        b.addEventListener("click", () => {
+          atualizarDispositivo(b.dataset.id, { status: "ATIVO", ultima_conexao: Date.now() });
+          toast({ titulo: "Dispositivo reativado", tipo: "sucesso" });
+          renderDispositivos(); renderKPIs();
+        })
+      );
+    }
+
+    function abrirEdicaoDispositivo(id) {
+      const d = listarDispositivos().find(x => x.id === id);
+      if (!d) return;
+      const ov = document.createElement("div");
+      ov.className = "modal-overlay aberto";
+      ov.innerHTML = `
+        <div class="modal" style="max-width:480px">
+          <div class="modal-cabecalho">
+            <h2>Editar dispositivo</h2>
+            <button type="button" class="btn-fechar" data-fechar aria-label="Fechar">×</button>
+          </div>
+          <p class="meta" style="color:var(--color-text-muted)">
+            <strong>${d.tipo}</strong> · ${d.fabricante} ${d.modelo} · <code>${d.numero_serie}</code>
+          </p>
+          <div class="campo-form">
+            <label for="ed-bateria">Bateria (%)</label>
+            <input type="number" min="0" max="100" id="ed-bateria" value="${d.bateria}" />
+          </div>
+          <div class="campo-form">
+            <label for="ed-status">Status</label>
+            <select id="ed-status">
+              <option value="ATIVO" ${d.status === "ATIVO" ? "selected" : ""}>ATIVO</option>
+              <option value="BATERIA_BAIXA" ${d.status === "BATERIA_BAIXA" ? "selected" : ""}>BATERIA_BAIXA</option>
+              <option value="INATIVO" ${d.status === "INATIVO" ? "selected" : ""}>INATIVO</option>
+              <option value="MANUTENCAO" ${d.status === "MANUTENCAO" ? "selected" : ""}>MANUTENCAO</option>
+            </select>
+          </div>
+          <div class="confirm-acoes">
+            <button type="button" class="btn btn-secundario" data-cancelar>Cancelar</button>
+            <button type="button" class="btn btn-primario" data-salvar>Salvar</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(ov);
+      const close = () => ov.remove();
+      ov.querySelector("[data-fechar]").addEventListener("click", close);
+      ov.querySelector("[data-cancelar]").addEventListener("click", close);
+      ov.querySelector("[data-salvar]").addEventListener("click", () => {
+        const bateria = parseInt(ov.querySelector("#ed-bateria").value, 10);
+        const status = ov.querySelector("#ed-status").value;
+        atualizarDispositivo(id, {
+          bateria,
+          status: bateria < 25 ? "BATERIA_BAIXA" : status,
+          ultima_conexao: Date.now()
+        });
+        toast({ titulo: "Dispositivo atualizado", tipo: "sucesso" });
+        close();
+        renderDispositivos();
+        renderKPIs();
+      });
+    }
+
+    // ============================================================ Auditoria
+    const inpBuscaA = document.getElementById("busca-aud");
+    const filtroAcao = document.getElementById("filtro-aud-acao");
+    inpBuscaA.addEventListener("input", renderAuditoria);
+    filtroAcao.addEventListener("change", renderAuditoria);
+
+    function preencherFiltroAcao() {
+      const acoes = [...new Set(listarAuditoria().map(a => a.acao))].sort();
+      filtroAcao.innerHTML = '<option value="">Ação: todas</option>' +
+        acoes.map(a => `<option value="${a}">${a}</option>`).join("");
+    }
+
+    function renderAuditoria() {
+      preencherFiltroAcao();
+      const busca = (inpBuscaA.value || "").trim().toLowerCase();
+      const acao = filtroAcao.value;
+      let lista = listarAuditoria();
+      if (acao) lista = lista.filter(a => a.acao === acao);
+      if (busca) lista = lista.filter(a => {
+        const u = obterUsuario(a.usuario_id);
+        return [a.acao, a.tabela_afetada, u?.nome || "", u?.perfil || ""]
+          .join(" ").toLowerCase().includes(busca);
+      });
+      document.getElementById("info-aud").textContent = `${lista.length} evento(s) exibido(s)`;
+
+      const listaAud = document.getElementById("lista-auditoria");
+      if (!lista.length) {
+        listaAud.innerHTML = '<p class="vazio">Nenhum evento corresponde aos filtros.</p>';
+        return;
+      }
+      listaAud.innerHTML = "";
+      lista.slice(0, 200).forEach(a => {
+        const u = obterUsuario(a.usuario_id);
+        const div = document.createElement("div");
+        div.className = "linha";
+        div.innerHTML = `
+          <span class="quando">${formatarDataHora(a.timestamp)}</span>
+          <span>
+            <strong>${u?.nome || a.usuario_id}</strong>
+            <span class="badge perfil-${u?.perfil || ""}">${u?.perfil || "?"}</span>
+            executou <code>${a.acao}</code> em <code>${a.tabela_afetada}</code>
+            ${a.registro_id ? ` (id ${String(a.registro_id).substring(0, 14)}…)` : ""}
+            <br/>
+            <small style="color:var(--color-text-muted)">IP ${a.ip_origem}</small>
+          </span>
+        `;
+        listaAud.appendChild(div);
+      });
+    }
+
+    // ============================================================ Notificações
+    const filtroCanal = document.getElementById("filtro-notif-canal");
+    filtroCanal.addEventListener("change", renderNotifs);
+    function renderNotifs() {
+      const canal = filtroCanal.value;
+      let notifs = listarNotificacoes();
+      if (canal) notifs = notifs.filter(n => n.canal === canal);
+      document.getElementById("info-notifs").textContent = `${notifs.length} notificação(ões)`;
+
+      const tb = document.getElementById("tabela-notifs");
+      tb.innerHTML = "";
+      if (!notifs.length) {
+        tb.innerHTML = '<tr><td colspan="5" class="vazio">Nenhuma notificação ainda.</td></tr>';
+        return;
+      }
+      notifs.slice(0, 100).forEach(n => {
+        const u = obterUsuario(n.destinatario_id);
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${formatarDataHora(n.criado_em)}</td>
+          <td><span class="badge">${n.canal}</span></td>
+          <td>${u?.nome || n.destinatario_id}</td>
+          <td>${n.conteudo}</td>
+          <td>${n.status}${n.lido_em ? ` · lido ${tempoDecorrido(n.lido_em)}` : ""}</td>
+        `;
+        tb.appendChild(tr);
+      });
+    }
+
+    // ============================================================ Reset
+    document.getElementById("btn-reset").addEventListener("click", async () => {
+      if (await confirmar({
+        titulo: "Resetar storage local",
+        mensagem: "Apagar TODOS os alertas, notificações, intervenções, auditoria, edições de usuários/dispositivos e teleconsultas?",
+        confirmar: "Apagar tudo", perigoso: true
+      })) {
+        limparTudo();
+        toast({ titulo: "Storage limpo", tipo: "info" });
+        setTimeout(() => location.reload(), 800);
+      }
+    });
+
+    // -------- Inicialização
+    renderKPIs();
+    renderUsuarios();
+    renderDispositivos();
+    renderAuditoria();
+    renderNotifs();
+    // Refresh KPIs e auditoria periodicamente (atividade em paralelo no enfermeiro/médico)
+    setInterval(() => { renderKPIs(); renderAuditoria(); renderNotifs(); }, 10000);
+  </script>
+</body>
+</html>

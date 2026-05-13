@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Modelagem do Banco — MonitorCare</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/dashboard.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
+</head>
+<body>
+  <header class="cabecalho" role="banner">
+    <div class="cabecalho-inner">
+      <a href="index.html" class="logo">🩺 <span>MonitorCare</span></a>
+      <nav class="nav-principal" aria-label="Navegação principal">
+        <a href="index.html">Início</a>
+        <a href="arquitetura.html">Arquitetura</a>
+        <a href="banco.html">Banco</a>
+        <a href="fluxograma.html">Fluxo</a>
+        <a href="sobre.html">Sobre</a>
+      </nav>
+      <span data-slot-usuario></span>
+    </div>
+  </header>
+
+  <main class="conteudo">
+    <section style="text-align:center;margin-bottom:1.5rem">
+      <h1>Modelagem do Banco de Dados</h1>
+      <p style="color:var(--color-text-muted);max-width:760px;margin:0 auto">
+        9 entidades em PostgreSQL 15+, sendo <strong>medicao</strong> uma
+        <em>hypertable</em> TimescaleDB. Toda ação sensível é registrada em
+        <strong>auditoria</strong> (LGPD).
+      </p>
+    </section>
+
+    <!-- Tabs -->
+    <section class="card">
+      <div class="tabs" role="tablist" aria-label="Visão do banco">
+        <button type="button" class="ativo" data-tab="er"     role="tab">Diagrama ER</button>
+        <button type="button"               data-tab="schema" role="tab">Schema SQL</button>
+        <button type="button"               data-tab="dados"  role="tab">Dados atuais (mock)</button>
+        <button type="button"               data-tab="queries" role="tab">Queries exemplo</button>
+      </div>
+
+      <!-- TAB 1: Diagrama ER -->
+      <div class="tab-painel ativo" data-painel="er">
+        <p>Visão simplificada das 9 entidades e seus relacionamentos:</p>
+        <div class="grade-tabelas-er" id="grade-er"></div>
+
+        <p style="margin-top:1rem;color:var(--color-text-muted);font-size:0.9rem">
+          🔗 indica chave estrangeira. <span class="badge">PK</span> indica chave primária.
+        </p>
+      </div>
+
+      <!-- TAB 2: Schema SQL -->
+      <div class="tab-painel" data-painel="schema">
+        <p>Os scripts abaixo são os mesmos do documento de arquitetura, prontos para rodar em PostgreSQL 15+ com extensão TimescaleDB.</p>
+
+        <h3>🔐 usuario</h3>
+        <pre class="codigo"><span class="kw">CREATE TABLE</span> usuario (
+    id              <span class="tp">UUID</span> <span class="kw">PRIMARY KEY DEFAULT</span> gen_random_uuid(),
+    nome            <span class="tp">VARCHAR</span>(150) <span class="kw">NOT NULL</span>,
+    cpf             <span class="tp">VARCHAR</span>(14) <span class="kw">UNIQUE NOT NULL</span>,
+    email           <span class="tp">VARCHAR</span>(150) <span class="kw">UNIQUE NOT NULL</span>,
+    senha_hash      <span class="tp">VARCHAR</span>(255) <span class="kw">NOT NULL</span>,
+    perfil          <span class="tp">VARCHAR</span>(20) <span class="kw">NOT NULL CHECK</span>
+                    (perfil <span class="kw">IN</span> (<span class="st">'PACIENTE'</span>,<span class="st">'ENFERMEIRO'</span>,<span class="st">'MEDICO'</span>,<span class="st">'ADMIN'</span>)),
+    telefone        <span class="tp">VARCHAR</span>(20),
+    data_nascimento <span class="tp">DATE</span>,
+    ativo           <span class="tp">BOOLEAN DEFAULT</span> <span class="kw">TRUE</span>,
+    criado_em       <span class="tp">TIMESTAMP DEFAULT</span> NOW(),
+    atualizado_em   <span class="tp">TIMESTAMP DEFAULT</span> NOW()
+);</pre>
+
+        <h3>👴 paciente</h3>
+        <pre class="codigo"><span class="kw">CREATE TABLE</span> paciente (
+    id                        <span class="tp">UUID</span> <span class="kw">PRIMARY KEY DEFAULT</span> gen_random_uuid(),
+    usuario_id                <span class="tp">UUID</span> <span class="kw">UNIQUE REFERENCES</span> usuario(id) <span class="kw">ON DELETE CASCADE</span>,
+    enfermeiro_responsavel_id <span class="tp">UUID</span> <span class="kw">REFERENCES</span> usuario(id),
+    medico_responsavel_id     <span class="tp">UUID</span> <span class="kw">REFERENCES</span> usuario(id),
+    perfil_clinico            <span class="tp">VARCHAR</span>(30) <span class="kw">CHECK</span>
+                              (perfil_clinico <span class="kw">IN</span> (<span class="st">'CRONICO'</span>,<span class="st">'IDOSO'</span>,<span class="st">'POS_OPERATORIO'</span>,
+                                                  <span class="st">'GESTANTE_RISCO'</span>,<span class="st">'PALIATIVO'</span>)),
+    cartao_sus                <span class="tp">VARCHAR</span>(15),
+    endereco                  <span class="tp">JSONB</span>,
+    contato_emergencia        <span class="tp">JSONB</span>,
+    alergias                  <span class="tp">TEXT</span>,
+    comorbidades              <span class="tp">TEXT</span>[],
+    medicamentos_uso          <span class="tp">JSONB</span>,
+    criado_em                 <span class="tp">TIMESTAMP DEFAULT</span> NOW()
+);
+
+<span class="kw">CREATE INDEX</span> idx_paciente_enfermeiro <span class="kw">ON</span> paciente(enfermeiro_responsavel_id);</pre>
+
+        <h3>📟 dispositivo</h3>
+        <pre class="codigo"><span class="kw">CREATE TABLE</span> dispositivo (
+    id             <span class="tp">UUID</span> <span class="kw">PRIMARY KEY DEFAULT</span> gen_random_uuid(),
+    paciente_id    <span class="tp">UUID</span> <span class="kw">REFERENCES</span> paciente(id) <span class="kw">ON DELETE CASCADE</span>,
+    tipo           <span class="tp">VARCHAR</span>(30) <span class="kw">NOT NULL CHECK</span>
+                   (tipo <span class="kw">IN</span> (<span class="st">'SMARTWATCH'</span>,<span class="st">'OXIMETRO'</span>,<span class="st">'TENSIOMETRO'</span>,<span class="st">'GLICOSIMETRO'</span>)),
+    fabricante     <span class="tp">VARCHAR</span>(100),
+    modelo         <span class="tp">VARCHAR</span>(100),
+    numero_serie   <span class="tp">VARCHAR</span>(100) <span class="kw">UNIQUE</span>,
+    mac_address    <span class="tp">VARCHAR</span>(17),
+    bateria        <span class="tp">INT</span>,
+    status         <span class="tp">VARCHAR</span>(20) <span class="kw">DEFAULT</span> <span class="st">'ATIVO'</span>,
+    ultima_conexao <span class="tp">TIMESTAMP</span>,
+    criado_em      <span class="tp">TIMESTAMP DEFAULT</span> NOW()
+);</pre>
+
+        <h3>📊 medicao <span class="badge">hypertable</span></h3>
+        <pre class="codigo"><span class="kw">CREATE TABLE</span> medicao (
+    tempo            <span class="tp">TIMESTAMPTZ</span> <span class="kw">NOT NULL</span>,
+    paciente_id      <span class="tp">UUID</span> <span class="kw">NOT NULL REFERENCES</span> paciente(id),
+    dispositivo_id   <span class="tp">UUID</span> <span class="kw">REFERENCES</span> dispositivo(id),
+    tipo             <span class="tp">VARCHAR</span>(30) <span class="kw">NOT NULL CHECK</span>
+                     (tipo <span class="kw">IN</span> (<span class="st">'FREQ_CARDIACA'</span>,<span class="st">'SATURACAO_O2'</span>,
+                               <span class="st">'PRESSAO_ARTERIAL'</span>,<span class="st">'GLICEMIA'</span>,<span class="st">'TEMPERATURA'</span>)),
+    valor            <span class="tp">NUMERIC</span>(8,2),
+    valor_secundario <span class="tp">NUMERIC</span>(8,2),    <span class="st">-- ex: pressão diastólica</span>
+    unidade          <span class="tp">VARCHAR</span>(15),
+    metadados        <span class="tp">JSONB</span>
+);
+
+<span class="kw">SELECT</span> create_hypertable(<span class="st">'medicao'</span>, <span class="st">'tempo'</span>, chunk_time_interval => <span class="kw">INTERVAL</span> <span class="st">'7 days'</span>);
+<span class="kw">CREATE INDEX</span> idx_medicao_paciente_tempo <span class="kw">ON</span> medicao (paciente_id, tempo <span class="kw">DESC</span>);
+<span class="kw">CREATE INDEX</span> idx_medicao_tipo <span class="kw">ON</span> medicao (tipo, tempo <span class="kw">DESC</span>);</pre>
+
+        <h3>🚨 alerta</h3>
+        <pre class="codigo"><span class="kw">CREATE TABLE</span> alerta (
+    id              <span class="tp">UUID</span> <span class="kw">PRIMARY KEY DEFAULT</span> gen_random_uuid(),
+    paciente_id     <span class="tp">UUID</span> <span class="kw">NOT NULL REFERENCES</span> paciente(id),
+    medicao_tempo   <span class="tp">TIMESTAMPTZ</span>,
+    tipo            <span class="tp">VARCHAR</span>(30) <span class="kw">NOT NULL</span>,
+    severidade      <span class="tp">VARCHAR</span>(20) <span class="kw">CHECK</span>
+                    (severidade <span class="kw">IN</span> (<span class="st">'BAIXA'</span>,<span class="st">'MEDIA'</span>,<span class="st">'ALTA'</span>,<span class="st">'CRITICA'</span>)),
+    mensagem        <span class="tp">TEXT</span> <span class="kw">NOT NULL</span>,
+    valor_observado <span class="tp">NUMERIC</span>(8,2),
+    status          <span class="tp">VARCHAR</span>(20) <span class="kw">DEFAULT</span> <span class="st">'ABERTO'</span> <span class="kw">CHECK</span>
+                    (status <span class="kw">IN</span> (<span class="st">'ABERTO'</span>,<span class="st">'EM_ATENDIMENTO'</span>,<span class="st">'RESOLVIDO'</span>,<span class="st">'FALSO_POSITIVO'</span>)),
+    atendido_por    <span class="tp">UUID</span> <span class="kw">REFERENCES</span> usuario(id),
+    atendido_em     <span class="tp">TIMESTAMP</span>,
+    observacoes     <span class="tp">TEXT</span>,
+    criado_em       <span class="tp">TIMESTAMP DEFAULT</span> NOW()
+);</pre>
+
+        <h3>📩 notificacao · 🩺 plano_cuidado · 📞 teleconsulta · 📋 auditoria</h3>
+        <p>Demais entidades — veja o documento técnico para o DDL completo. Todas usam UUID + timestamps + JSONB para campos flexíveis.</p>
+      </div>
+
+      <!-- TAB 3: Dados atuais -->
+      <div class="tab-painel" data-painel="dados">
+        <p>Os dados mockados abaixo representam os <em>seeds</em> de testes:</p>
+        <div id="resumo-dados"></div>
+      </div>
+
+      <!-- TAB 4: Queries -->
+      <div class="tab-painel" data-painel="queries">
+        <h3>Última medição de um paciente (24h)</h3>
+        <pre class="codigo"><span class="kw">SELECT</span> tipo, valor, valor_secundario, unidade, tempo
+<span class="kw">FROM</span> medicao
+<span class="kw">WHERE</span> paciente_id = <span class="st">'550e8400-e29b-41d4-a716-446655440000'</span>
+  <span class="kw">AND</span> tempo > NOW() - <span class="kw">INTERVAL</span> <span class="st">'24 hours'</span>
+<span class="kw">ORDER BY</span> tempo <span class="kw">DESC</span>
+<span class="kw">LIMIT</span> 100;</pre>
+
+        <h3>Alertas críticos abertos no momento</h3>
+        <pre class="codigo"><span class="kw">SELECT</span> a.id, p.id <span class="kw">AS</span> paciente, u.nome, a.tipo, a.severidade, a.mensagem, a.criado_em
+<span class="kw">FROM</span> alerta a
+<span class="kw">JOIN</span> paciente p   <span class="kw">ON</span> p.id = a.paciente_id
+<span class="kw">JOIN</span> usuario u    <span class="kw">ON</span> u.id = p.usuario_id
+<span class="kw">WHERE</span> a.status = <span class="st">'ABERTO'</span>
+  <span class="kw">AND</span> a.severidade <span class="kw">IN</span> (<span class="st">'ALTA'</span>,<span class="st">'CRITICA'</span>)
+<span class="kw">ORDER BY</span> a.criado_em <span class="kw">DESC</span>;</pre>
+
+        <h3>Média semanal de PA por paciente (TimescaleDB)</h3>
+        <pre class="codigo"><span class="kw">SELECT</span> time_bucket(<span class="st">'1 day'</span>, tempo) <span class="kw">AS</span> dia,
+       paciente_id,
+       AVG(valor)            <span class="kw">AS</span> pa_sistolica_media,
+       AVG(valor_secundario) <span class="kw">AS</span> pa_diastolica_media
+<span class="kw">FROM</span> medicao
+<span class="kw">WHERE</span> tipo = <span class="st">'PRESSAO_ARTERIAL'</span>
+  <span class="kw">AND</span> tempo > NOW() - <span class="kw">INTERVAL</span> <span class="st">'7 days'</span>
+<span class="kw">GROUP BY</span> dia, paciente_id
+<span class="kw">ORDER BY</span> dia <span class="kw">DESC</span>;</pre>
+
+        <h3>Auditoria (LGPD) — quem acessou prontuários hoje</h3>
+        <pre class="codigo"><span class="kw">SELECT</span> u.nome, u.perfil, a.acao, a.tabela_afetada, a.timestamp, a.ip_origem
+<span class="kw">FROM</span> auditoria a
+<span class="kw">JOIN</span> usuario u <span class="kw">ON</span> u.id = a.usuario_id
+<span class="kw">WHERE</span> a.tabela_afetada = <span class="st">'paciente'</span>
+  <span class="kw">AND</span> a.timestamp >= CURRENT_DATE
+<span class="kw">ORDER BY</span> a.timestamp <span class="kw">DESC</span>;</pre>
+      </div>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <p>MonitorCare — Grupo 4 · Curso de Enfermagem</p>
+  </footer>
+
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script type="module" src="js/app.js"></script>
+
+  <script type="module">
+    import {
+      listarUsuarios, listarPacientes, listarDispositivos, listarPlanosCuidado,
+      listarTeleconsultas, listarAlertas, listarNotificacoes, listarAuditoria, listarIntervencoes
+    } from "./js/mockdb.js";
+
+    // -------- Tabs --------
+    document.querySelectorAll(".tabs button").forEach(b => {
+      b.addEventListener("click", () => {
+        document.querySelectorAll(".tabs button").forEach(x => x.classList.remove("ativo"));
+        document.querySelectorAll(".tab-painel").forEach(x => x.classList.remove("ativo"));
+        b.classList.add("ativo");
+        const t = b.dataset.tab;
+        document.querySelector(`.tab-painel[data-painel="${t}"]`).classList.add("ativo");
+      });
+    });
+
+    // -------- ER (cards das tabelas) --------
+    const TABELAS = [
+      { nome: "usuario", qtd: listarUsuarios().length, campos: [
+        ["id", "uuid", "pk"], ["nome", "varchar(150)"], ["cpf", "varchar(14)"],
+        ["email", "varchar(150)"], ["perfil", "varchar(20)"], ["telefone", "varchar(20)"],
+        ["data_nascimento", "date"], ["ativo", "boolean"]
+      ]},
+      { nome: "paciente", qtd: listarPacientes().length, campos: [
+        ["id", "uuid", "pk"], ["usuario_id", "uuid", "fk"],
+        ["enfermeiro_responsavel_id", "uuid", "fk"], ["medico_responsavel_id", "uuid", "fk"],
+        ["perfil_clinico", "varchar(30)"], ["cartao_sus", "varchar(15)"],
+        ["endereco", "jsonb"], ["alergias", "text"], ["comorbidades", "text[]"]
+      ]},
+      { nome: "dispositivo", qtd: listarDispositivos().length, campos: [
+        ["id", "uuid", "pk"], ["paciente_id", "uuid", "fk"],
+        ["tipo", "varchar(30)"], ["fabricante", "varchar(100)"], ["modelo", "varchar(100)"],
+        ["bateria", "int"], ["status", "varchar(20)"], ["ultima_conexao", "timestamp"]
+      ]},
+      { nome: "medicao", qtd: "(time-series)", campos: [
+        ["tempo", "timestamptz", "pk"], ["paciente_id", "uuid", "fk"],
+        ["dispositivo_id", "uuid", "fk"], ["tipo", "varchar(30)"],
+        ["valor", "numeric(8,2)"], ["valor_secundario", "numeric(8,2)"],
+        ["unidade", "varchar(15)"], ["metadados", "jsonb"]
+      ]},
+      { nome: "alerta", qtd: listarAlertas().length, campos: [
+        ["id", "uuid", "pk"], ["paciente_id", "uuid", "fk"],
+        ["tipo", "varchar(30)"], ["severidade", "BAIXA|MEDIA|ALTA|CRITICA"],
+        ["mensagem", "text"], ["status", "ABERTO|EM_ATEND|RESOLVIDO"],
+        ["atendido_por", "uuid", "fk"], ["criado_em", "timestamp"]
+      ]},
+      { nome: "notificacao", qtd: listarNotificacoes().length, campos: [
+        ["id", "uuid", "pk"], ["alerta_id", "uuid", "fk"],
+        ["destinatario_id", "uuid", "fk"],
+        ["canal", "PUSH|EMAIL|SMS|WHATSAPP"], ["conteudo", "text"],
+        ["status", "varchar(20)"], ["enviado_em", "timestamp"]
+      ]},
+      { nome: "plano_cuidado", qtd: listarPlanosCuidado().length, campos: [
+        ["id", "uuid", "pk"], ["paciente_id", "uuid", "fk"],
+        ["enfermeiro_id", "uuid", "fk"], ["diagnostico_enfermagem", "text"],
+        ["objetivos", "text"], ["intervencoes", "jsonb"],
+        ["parametros_alerta", "jsonb"], ["status", "varchar(20)"]
+      ]},
+      { nome: "teleconsulta", qtd: listarTeleconsultas().length, campos: [
+        ["id", "uuid", "pk"], ["paciente_id", "uuid", "fk"],
+        ["profissional_id", "uuid", "fk"], ["data_hora", "timestamp"],
+        ["duracao_min", "int"], ["sala_virtual", "varchar(255)"],
+        ["status", "AGENDADA|REALIZADA|CANCELADA"], ["prescricao", "jsonb"]
+      ]},
+      { nome: "auditoria", qtd: listarAuditoria().length, campos: [
+        ["id", "bigserial", "pk"], ["usuario_id", "uuid", "fk"],
+        ["acao", "varchar(50)"], ["tabela_afetada", "varchar(50)"],
+        ["dados_antes", "jsonb"], ["dados_depois", "jsonb"],
+        ["ip_origem", "inet"], ["timestamp", "timestamp"]
+      ]}
+    ];
+
+    const grade = document.getElementById("grade-er");
+    TABELAS.forEach(t => {
+      const el = document.createElement("article");
+      el.className = "tabela-er";
+      el.innerHTML = `
+        <header>
+          <span>📋 ${t.nome}</span>
+          <span class="qtd">${t.qtd} ${typeof t.qtd === "number" ? "linhas" : ""}</span>
+        </header>
+        <ul>
+          ${t.campos.map(([nome, tipo, marca]) => `
+            <li class="${marca || ""}">
+              <span>${nome}</span>
+              <span class="tipo">${tipo}${marca === "pk" ? "  PK" : ""}</span>
+            </li>
+          `).join("")}
+        </ul>`;
+      grade.appendChild(el);
+    });
+
+    // -------- Resumo de dados atuais --------
+    function totalIntervencoes() {
+      let tot = 0;
+      listarPacientes().forEach(p => { tot += listarIntervencoes(p.id).length; });
+      return tot;
+    }
+
+    document.getElementById("resumo-dados").innerHTML = `
+      <table class="tabela-mc">
+        <thead><tr><th>Tabela</th><th>Linhas</th><th>Observação</th></tr></thead>
+        <tbody>
+          <tr><td>usuario</td><td>${listarUsuarios().length}</td><td>3 pacientes + 1 enfermeira + 1 médico + 1 admin</td></tr>
+          <tr><td>paciente</td><td>${listarPacientes().length}</td><td>Sr. Antônio, Sra. Maria, Sr. Carlos</td></tr>
+          <tr><td>dispositivo</td><td>${listarDispositivos().length}</td><td>Smartwatches, oxímetros, tensiômetros, glicosímetros</td></tr>
+          <tr><td>medicao</td><td>(stream)</td><td>Gerada em tempo real pelo simulador</td></tr>
+          <tr><td>alerta</td><td>${listarAlertas().length}</td><td>Persistido em localStorage</td></tr>
+          <tr><td>notificacao</td><td>${listarNotificacoes().length}</td><td>Push / Email / SMS / WhatsApp simulados</td></tr>
+          <tr><td>plano_cuidado</td><td>${listarPlanosCuidado().length}</td><td>1 plano ativo por paciente</td></tr>
+          <tr><td>teleconsulta</td><td>${listarTeleconsultas().length}</td><td>Agendadas e realizadas</td></tr>
+          <tr><td>auditoria</td><td>${listarAuditoria().length}</td><td>LGPD — toda ação fica registrada</td></tr>
+          <tr><td>intervencao (extra)</td><td>${totalIntervencoes()}</td><td>Notas clínicas dos enfermeiros</td></tr>
+        </tbody>
+      </table>
+      <p style="margin-top:0.75rem;color:var(--color-text-muted);font-size:0.9rem">
+        Os totais de alerta, notificação, auditoria e intervenção crescem conforme o uso (gravados em <code>localStorage</code>).
+      </p>
+    `;
+  </script>
+</body>
+</html>

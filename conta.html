@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Minha conta — MonitorCare</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/dashboard.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
+</head>
+<body>
+  <header class="cabecalho" role="banner">
+    <div class="cabecalho-inner">
+      <a href="index.html" class="logo">🩺 <span>MonitorCare</span></a>
+      <nav class="nav-principal" aria-label="Navegação principal">
+        <a href="index.html">Início</a>
+        <a href="arquitetura.html">Arquitetura</a>
+        <a href="banco.html">Banco</a>
+        <a href="fluxograma.html">Fluxo</a>
+        <a href="sobre.html">Sobre</a>
+      </nav>
+      <span data-slot-usuario></span>
+    </div>
+  </header>
+
+  <main class="conteudo">
+    <section class="barra-enfermeiro">
+      <div class="saudacao">
+        <h1 id="titulo-conta">👤 Minha conta</h1>
+        <p class="contador" id="sub-conta">—</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Dados cadastrais</h2>
+      <table class="tabela-mc" id="tabela-dados"></table>
+    </section>
+
+    <section class="card" style="margin-top:1rem">
+      <h2>🛡️ Sessão atual</h2>
+      <div id="bloco-sessao"></div>
+    </section>
+
+    <section class="card" style="margin-top:1rem">
+      <h2>📋 Minhas últimas atividades (LGPD)</h2>
+      <p style="color:var(--color-text-muted);font-size:0.9rem">
+        Tudo o que você faz no sistema é registrado em <code>auditoria</code>
+        para conformidade com a LGPD.
+      </p>
+      <div class="lista-aud" id="lista-aud-minha"></div>
+    </section>
+
+    <section class="card" style="margin-top:1rem;display:flex;gap:0.75rem;flex-wrap:wrap">
+      <button type="button" class="btn btn-secundario" id="btn-trocar">🔁 Trocar de conta</button>
+      <button type="button" class="btn btn-alerta" id="btn-sair">🚪 Sair</button>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <p>MonitorCare — Grupo 4 · Curso de Enfermagem</p>
+  </footer>
+
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script type="module" src="js/app.js"></script>
+
+  <script type="module">
+    import { exigirPerfil, logout } from "./js/auth.js";
+    import { obterUsuario, listarAuditoria } from "./js/mockdb.js";
+    import { formatarDataHora, tempoDecorrido } from "./js/utils.js";
+
+    const sessao = exigirPerfil(["PACIENTE", "ENFERMEIRO", "MEDICO", "ADMIN"]);
+    if (!sessao) throw new Error("Acesso negado");
+    const usuario = obterUsuario(sessao.usuario_id);
+
+    document.getElementById("titulo-conta").textContent = `👤 ${usuario.nome}`;
+    document.getElementById("sub-conta").textContent =
+      `${sessao.perfil} · ${usuario.email}`;
+
+    // Dados cadastrais
+    const linhas = [
+      ["Nome", usuario.nome],
+      ["Perfil", `<span class="badge perfil-${usuario.perfil}">${usuario.perfil}</span>`],
+      ["E-mail", usuario.email],
+      ["CPF", usuario.cpf],
+      ["Telefone", usuario.telefone || "—"],
+      ["Data de nascimento", usuario.data_nascimento],
+      ["COREN", usuario.coren || "—"],
+      ["CRM", usuario.crm || "—"],
+      ["Status", usuario.ativo ? "Ativo" : "Inativo"]
+    ];
+    document.getElementById("tabela-dados").innerHTML = linhas.map(([k, v]) =>
+      `<tr><th style="width:200px">${k}</th><td>${v}</td></tr>`
+    ).join("");
+
+    // Sessão
+    document.getElementById("bloco-sessao").innerHTML = `
+      <table class="tabela-mc">
+        <tbody>
+          <tr><th style="width:200px">Login em</th><td>${formatarDataHora(sessao.login_em)}</td></tr>
+          <tr><th>Expira em</th><td>${formatarDataHora(sessao.exp * 1000)}</td></tr>
+          <tr><th>Token (preview)</th><td><code>${sessao.token.substring(0, 28)}…</code></td></tr>
+          <tr><th>User agent</th><td><small style="color:var(--color-text-muted)">${navigator.userAgent}</small></td></tr>
+        </tbody>
+      </table>
+    `;
+
+    // Auditoria do próprio usuário
+    const eventos = listarAuditoria({ usuario_id: sessao.usuario_id });
+    const cont = document.getElementById("lista-aud-minha");
+    if (!eventos.length) {
+      cont.innerHTML = '<p class="vazio">Sem eventos ainda.</p>';
+    } else {
+      eventos.slice(0, 50).forEach(a => {
+        const div = document.createElement("div");
+        div.className = "linha";
+        div.innerHTML = `
+          <span class="quando">${tempoDecorrido(a.timestamp)}</span>
+          <span>
+            <code>${a.acao}</code> em <code>${a.tabela_afetada}</code>
+            ${a.registro_id ? ` (id ${String(a.registro_id).substring(0, 14)}…)` : ""}
+            <br/><small style="color:var(--color-text-muted)">${formatarDataHora(a.timestamp)}</small>
+          </span>
+        `;
+        cont.appendChild(div);
+      });
+    }
+
+    document.getElementById("btn-trocar").addEventListener("click", () => { logout(); });
+    document.getElementById("btn-sair").addEventListener("click", () => { logout(); });
+  </script>
+</body>
+</html>
