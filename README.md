@@ -293,9 +293,9 @@ Veja o log completo na aba **Auditoria** do painel **Admin**.
 
 | Integrante | Função |
 |---|---|
-| [Nome 1]   | Enfermagem |
-| [Nome 2]   | Enfermagem |
-| [Nome 3]   | Enfermagem |
-| [Nome 4]   | Enfermagem |
+| Geovana Agatha  | Enfermagem |
+| Roxane Souza    | Enfermagem |
+| Alan Jhemison   | Enfermagem |
+| Alice Lima      | Enfermagem |
 
 Curso de Enfermagem · 2026
